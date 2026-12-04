@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, ArrowLeft, ArrowRight, Share2, Copy, Check, Search, Clock3 } from 'lucide-react';
 import type { Deal, Lang } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { useFavorites } from '@/hooks/useFavorites';
 import { buildSharedFavoritesUrl, formatFavoritesAsText } from '@/lib/shareFavorites';
 import { copyLink } from '@/lib/share';
-import { getFavorites, saveFavorites } from '@/lib/favorites';
+import { getFavorites } from '@/lib/favorites';
+import { MAX_SAVED_DEALS, replaceSavedDeals } from '@/lib/savedDeals';
 import { exportFavorites, importFavorites, FAVORITES_TRANSFER_MAX_BYTES } from '@/lib/favoritesTransfer';
 import { offerExpiryInstant } from '@/lib/dealTiming';
 import { getSavedOffersEndingSoon } from '@/lib/savedOfferExpiry';
@@ -60,27 +61,43 @@ export default function FavoritesPage({ deals, onOpenDeal, onBackToHome }: Favor
     timer.current = window.setTimeout(() => setStatus(null), 3000);
   };
 
-  const favoriteDeals = useMemo(() => {
-    const dealMap = new Map(deals.map((d) => [d.slug, d]));
-    return favorites
-      .map((slug) => dealMap.get(slug))
-      .filter((deal): deal is Deal => Boolean(deal));
+  const { favoriteDeals, missingSlugs } = useMemo(() => {
+    const map = new Map(deals.map((d) => [d.slug, d]));
+    const matched: Deal[] = [];
+    const missing: string[] = [];
+    for (const slug of favorites) {
+      const found = map.get(slug);
+      if (found) matched.push(found);
+      else missing.push(slug);
+    }
+    return { favoriteDeals: matched, missingSlugs: missing };
   }, [favorites, deals]);
 
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   useEffect(() => {
-    const refresh = () => setReferenceNow(new Date());
+    const refresh = () => {
+      if (document.visibilityState !== 'hidden') setReferenceNow(new Date());
+    };
     const timer = window.setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', refresh);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
   }, []);
-  const missingSlugs = useMemo(() => favorites.filter((slug) => !deals.some((deal) => deal.slug === slug)), [favorites, deals]);
-  const soonEndingDeals = getSavedOffersEndingSoon(favoriteDeals, referenceNow);
+  const soonEndingDeals = useMemo(
+    () => getSavedOffersEndingSoon(favoriteDeals, referenceNow),
+    [favoriteDeals, referenceNow]
+  );
 
   // نشارك العروض الموجودة فعلًا فقط، فلا تصل لمن يفتح الرابط مفضلات لعروض محذوفة.
   const validSlugs = useMemo(() => favoriteDeals.map((d) => d.slug), [favoriteDeals]);
 
-  const writeText = navigator.clipboard?.writeText?.bind(navigator.clipboard);
+  const copyWithClipboard = (text: string) => {
+    try {
+      const clipboard = navigator.clipboard;
+      return copyLink(text, clipboard?.writeText?.bind(clipboard));
+    } catch {
+      return Promise.resolve(false);
+    }
+  };
 
   const handleShareList = async () => {
     const url = buildSharedFavoritesUrl(validSlugs);
@@ -93,18 +110,20 @@ export default function FavoritesPage({ deals, onOpenDeal, onBackToHome }: Favor
         if (err instanceof DOMException && err.name === 'AbortError') return;
       }
     }
-    flash((await copyLink(url, writeText)) ? 'link' : 'error');
+    flash((await copyWithClipboard(url)) ? 'link' : 'error');
   };
 
   const handleCopyText = async () => {
     const text = formatFavoritesAsText(deals, validSlugs);
-    flash((await copyLink(text, writeText)) ? 'text' : 'error');
+    flash((await copyWithClipboard(text)) ? 'text' : 'error');
   };
 
   const handleExport = () => {
     let url: string | null = null;
     try {
-      const blob = new Blob([exportFavorites(favorites)], { type: 'application/json' });
+      const legacy = favorites.length >= MAX_SAVED_DEALS ? getFavorites() : [];
+      const listToExport = legacy.length > MAX_SAVED_DEALS ? legacy : favorites;
+      const blob = new Blob([exportFavorites(listToExport)], { type: 'application/json' });
       url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -129,8 +148,8 @@ export default function FavoritesPage({ deals, onOpenDeal, onBackToHome }: Favor
     if (!file) return;
     try {
       if (file.size > FAVORITES_TRANSFER_MAX_BYTES) throw new Error('file_too_large');
-      const result = importFavorites(await file.text(), getFavorites());
-      const persisted = saveFavorites(result.slugs);
+      const result = importFavorites(await file.text(), favorites);
+      const persisted = replaceSavedDeals(result.slugs);
       setTransferState({
         message: isAr
           ? `أضيف ${result.added}، وتُرك ${result.skipped} بسبب الحد الأقصى.${persisted ? '' : ' تعذر الحفظ الدائم؛ القائمة متاحة لهذه الجلسة فقط.'}`

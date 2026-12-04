@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Flag, Check, AlertCircle, X } from 'lucide-react';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import {
   hasRecentlyReported,
   REPORT_REASON_OPTIONS,
@@ -140,7 +140,7 @@ export default function ReportDealBox({ dealSlug }: ReportDealBoxProps) {
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="rounded-control p-1 text-ink-muted transition-colors hover:bg-surface-overlay hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-control text-ink-muted transition-colors hover:bg-surface-overlay hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
               aria-label={lang === 'ar' ? 'إلغاء' : 'Cancel'}
             >
               <X className="h-4 w-4" />

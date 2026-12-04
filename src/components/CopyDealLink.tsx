@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { buildDealLink, copyLink } from '@/lib/share';
 
 export default function CopyDealLink({ slug }: { slug: string }) {

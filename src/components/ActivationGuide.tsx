@@ -1,6 +1,6 @@
 import { BookOpen, Info, ArrowUpRight, CalendarDays, ExternalLink } from 'lucide-react';
 import type { ReviewedActivationGuide } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { reviewDateLabel } from '@/lib/format';
 import { safeUrl } from '@/lib/safeUrl';
 
@@ -29,7 +29,7 @@ function SourceLinks({ sources, lang }: { sources: string[]; lang: 'ar' | 'en' }
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex max-w-full items-center gap-1.5 rounded-control border border-line bg-surface-overlay px-2.5 py-1 text-xs text-ink-muted transition hover:border-line-subtle hover:text-ink"
+            className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-control border border-line bg-surface-overlay px-2.5 py-1 text-xs text-ink-muted transition hover:border-line-subtle hover:text-ink"
           >
             <bdi className="truncate">{label}</bdi>
             <ExternalLink className="h-3 w-3 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
@@ -60,7 +60,7 @@ export function ActivationGuide({ guide, officialUrl }: ActivationGuideProps) {
             href={officialUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 transition hover:text-emerald-300"
+            className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-emerald-400 transition hover:text-emerald-300"
           >
             <span>{lang === 'ar' ? 'صفحة العرض الرسمية' : 'Official offer page'}</span>
             <ArrowUpRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />

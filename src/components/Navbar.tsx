@@ -10,7 +10,7 @@ import {
   X,
   Layers,
 } from 'lucide-react';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { useFavorites } from '@/hooks/useFavorites';
 import { routePath, type Route } from '@/lib/routes';
 import { languageSearchForLocation } from '@/lib/languageStorage';
@@ -127,7 +127,7 @@ export function Navbar({ route, navigate, savedCount }: NavbarProps) {
   const languageQuery = languageSearchForLocation(
     '',
     lang,
-    window.location.search,
+    typeof window !== 'undefined' ? window.location.search : '',
   );
   const localizedPath = (path: string) =>
     `${path}${languageQuery ? `?${languageQuery}` : ''}`;

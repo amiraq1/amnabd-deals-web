@@ -62,14 +62,25 @@ export function deadlineTierLabel(
       return lang === 'ar' ? 'موعد التسجيل: غير معلوم' : 'Registration deadline: Unknown';
   }
 }
+const USD_UNITS = new Set(['$', 'usd', 'dollars']);
+const NON_USD_CURRENCY_UNITS = new Set(['eur', 'gbp', 'iqd', 'sar', 'aed', 'cad', 'aud', 'jpy', 'inr']);
+
 export function getDealNumericValue(deal: Deal): number | null {
-  // 1. The first recorded benefit amount is an explicit credit figure.
-  // Avoid comparing numeric amounts across different currencies:
+  // 1. The first recorded benefit amount is an explicit USD credit figure.
+  // Avoid comparing numeric amounts across different currencies or non-monetary
+  // units (such as tokens, videos, or requests):
   const amount = deal.benefits?.[0]?.amount;
-  if (amount && (amount.currency === 'USD' || amount.unit === '$' || !amount.currency)) {
-    const benefitValue = amount.value;
-    if (typeof benefitValue === 'number' && benefitValue > 0) {
-      return benefitValue;
+  if (amount) {
+    const currency = typeof amount.currency === 'string' ? amount.currency.trim().toUpperCase() : '';
+    const unit = typeof amount.unit === 'string' ? amount.unit.trim().toLowerCase() : '';
+    const isUsd =
+      (currency === 'USD' && !NON_USD_CURRENCY_UNITS.has(unit)) ||
+      (!currency && USD_UNITS.has(unit));
+    if (isUsd) {
+      const benefitValue = amount.value;
+      if (typeof benefitValue === 'number' && Number.isFinite(benefitValue) && benefitValue > 0) {
+        return benefitValue;
+      }
     }
   }
 

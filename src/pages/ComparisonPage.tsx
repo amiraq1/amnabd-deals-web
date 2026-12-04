@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, RotateCcw } from 'lucide-react';
 import type { Deal } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { getDealDisplayName } from '@/lib/dealMetadata';
 import { buildComparisonRows, type ComparisonCell } from '@/lib/comparison';
 
@@ -46,13 +47,17 @@ export default function ComparisonPage({
 }: ComparisonPageProps) {
   const { lang, dir } = useLanguage();
   const Arrow = dir === 'rtl' ? ArrowRight : ArrowLeft;
-  const bySlug = new Map(deals.map((deal) => [deal.slug, deal]));
-  const pair = (() => {
+  const pair = useMemo(() => {
     if (slugs.length !== 2 || !slugs[0] || !slugs[1] || slugs[0] === slugs[1]) return null;
+    const bySlug = new Map(deals.map((deal) => [deal.slug, deal]));
     const first = bySlug.get(slugs[0]);
     const second = bySlug.get(slugs[1]);
     return first && second ? ([first, second] as const) : null;
-  })();
+  }, [deals, slugs]);
+  const rows = useMemo(
+    () => (pair ? buildComparisonRows([pair[0], pair[1]], lang) : []),
+    [pair, lang]
+  );
 
   if (!pair) {
     return (
@@ -88,7 +93,6 @@ export default function ComparisonPage({
 
   const [first, second] = pair;
   const names = [getDealDisplayName(first), getDealDisplayName(second)] as const;
-  const rows = buildComparisonRows([first, second], lang);
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">

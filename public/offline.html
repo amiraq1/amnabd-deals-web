@@ -27,13 +27,13 @@
         <h1>أنت غير متصل بالإنترنت</h1>
         <p>لا نعرض نسخة مخزنة من كتالوج العروض على أنها حديثة. أعد الاتصال بالإنترنت لتحميل أحدث البيانات.</p>
         <p class="hint">مفضلاتك المحلية محفوظة في هذا المتصفح، وستظهر عند عودة الاتصال.</p>
-        <button type="button" onclick="location.reload()">إعادة المحاولة</button>
+        <button type="button" data-reload>إعادة المحاولة</button>
       </section>
       <section id="english" lang="en" dir="ltr" hidden>
         <h1>You’re offline</h1>
         <p>We don’t present a cached offers catalog as current. Reconnect to load the latest data.</p>
         <p class="hint">Your local favorites remain saved in this browser and will return when you’re online.</p>
-        <button type="button" onclick="location.reload()">Try again</button>
+        <button type="button" data-reload>Try again</button>
       </section>
     </main>
     <script src="/init-language.js"></script>

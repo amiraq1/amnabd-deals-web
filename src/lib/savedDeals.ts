@@ -240,6 +240,14 @@ export function clearSavedDeals(storageOverride?: Storage | null): void {
   persistSlugs([], storageOverride);
 }
 
+export function replaceSavedDeals(
+  slugs: readonly string[],
+  storageOverride?: Storage | null
+): boolean {
+  persistSlugs([...slugs], storageOverride);
+  return !storageDisabled;
+}
+
 export function subscribeSavedDeals(callback: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   const handler = () => callback();

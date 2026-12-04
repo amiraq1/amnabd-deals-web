@@ -3,7 +3,7 @@ import IsolatedText from '@/components/IsolatedText';
 import type { MouseEvent } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, Search } from 'lucide-react';
 import type { Deal } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { resolveDealOfficialUrl } from '@/lib/safeUrl';
 import { getDealDisplayName } from '@/lib/dealMetadata';
 import { primaryBenefit, searchMatchReason } from '@/lib/offerPresentation';
@@ -65,8 +65,9 @@ function DealCard({
     : null;
   const href = routeUrl(
     { name: 'deal', slug: deal.slug },
-    languageSearchForLocation('', lang, window.location.search),
+    languageSearchForLocation('', lang, typeof window !== 'undefined' ? window.location.search : ''),
   );
+  const offerTiming = getTimingState(deal, referenceNow).offer;
   const handleOpen = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       !onOpen ||
@@ -115,9 +116,9 @@ function DealCard({
         </div>
       </div>
 
-      {getTimingState(deal, referenceNow).offer.state === 'expired' && (
+      {offerTiming.state === 'expired' && (
         <p className="mt-3 rounded border border-amber-500/30 border-s-2 border-s-amber-400 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium tabular-nums text-amber-200">
-          {offerTimingLabel(getTimingState(deal, referenceNow).offer, deal.review.offer_status, lang)}
+          {offerTimingLabel(offerTiming, deal.review.offer_status, lang)}
         </p>
       )}
 

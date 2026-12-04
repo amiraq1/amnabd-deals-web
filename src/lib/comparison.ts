@@ -150,9 +150,10 @@ function priceFact(deal: Deal, lang: Lang): ComparisonCell {
 }
 
 function expiryFact(deal: Deal, lang: Lang): ComparisonCell {
-  if (markedUnknown(deal, ['ends_at', 'offer end date', 'offer expiry']) || offerExpiryInstant(deal.ends_at) === null)
+  const endsAt = typeof deal.ends_at === 'string' ? deal.ends_at : null;
+  if (!endsAt || markedUnknown(deal, ['ends_at', 'offer end date', 'offer expiry']) || offerExpiryInstant(endsAt) === null)
     return unknownText(lang);
-  return { kind: 'text', text: deal.ends_at! };
+  return { kind: 'text', text: endsAt };
 }
 
 function sourceFact(deal: Deal, lang: Lang): ComparisonCell {

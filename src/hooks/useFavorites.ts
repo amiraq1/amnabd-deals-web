@@ -1,12 +1,5 @@
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import {
-  getFavoritesSnapshot,
-  isSlugFavorite,
-  subscribeFavorites,
-  toggleFavoriteSlug,
-} from '@/lib/favorites';
-
-const SERVER_SNAPSHOT: readonly string[] = Object.freeze([]);
+import { useCallback, useMemo } from 'react';
+import { useSavedDeals } from '@/hooks/useSavedDeals';
 
 export interface UseFavoritesReturn {
   favorites: string[];
@@ -16,25 +9,24 @@ export interface UseFavoritesReturn {
 }
 
 export function useFavorites(): UseFavoritesReturn {
-  const snapshot = useSyncExternalStore(
-    subscribeFavorites,
-    getFavoritesSnapshot,
-    () => SERVER_SNAPSHOT
+  const { savedList, savedSet, toggle } = useSavedDeals();
+
+  const favorites = useMemo(() => [...savedList], [savedList]);
+
+  const toggleFavorite = useCallback(
+    (slug: string) => {
+      toggle(slug);
+    },
+    [toggle]
   );
-
-  const favorites = useMemo(() => [...snapshot], [snapshot]);
-  const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
-
-  const toggleFavorite = useCallback((slug: string) => {
-    toggleFavoriteSlug(slug);
-  }, []);
 
   const isFavorite = useCallback(
     (slug: string) => {
-      if (!slug) return false;
-      return favoriteSet.has(slug) || isSlugFavorite(slug);
+      if (typeof slug !== 'string') return false;
+      const clean = slug.trim();
+      return clean ? savedSet.has(clean) : false;
     },
-    [favoriteSet]
+    [savedSet]
   );
 
   return {

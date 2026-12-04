@@ -12,7 +12,7 @@ import {
   CircleAlert,
 } from 'lucide-react';
 import type { Deal, UsageGuide } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import {
   benefitAmount,
   durationLabel,
@@ -60,7 +60,9 @@ export default function DealDetailPage({
   // Same clock as HomePage: refresh every minute and when the page becomes visible.
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   useEffect(() => {
-    const refresh = () => setReferenceNow(new Date());
+    const refresh = () => {
+      if (document.visibilityState !== 'hidden') setReferenceNow(new Date());
+    };
     const timer = window.setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
@@ -114,7 +116,8 @@ export default function DealDetailPage({
       const timer = setTimeout(() => {
         const el = document.getElementById('how-to-activate');
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth' });
+          const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+          el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
         }
       }, 100);
       return () => clearTimeout(timer);
@@ -175,11 +178,14 @@ export default function DealDetailPage({
             {description}
           </p>
 
-          {getTimingState(deal, referenceNow).offer.state === 'expired' && (
-            <p role="status" className="mt-4 rounded-card border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-200 tabular-nums">
-              {offerTimingLabel(getTimingState(deal, referenceNow).offer, deal.review.offer_status, lang)}
-            </p>
-          )}
+          {(() => {
+            const offerTiming = getTimingState(deal, referenceNow).offer;
+            return offerTiming.state === 'expired' ? (
+              <p role="status" className="mt-4 rounded-card border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-200 tabular-nums">
+                {offerTimingLabel(offerTiming, deal.review.offer_status, lang)}
+              </p>
+            ) : null;
+          })()}
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {offerUrl && (
               <a
@@ -422,10 +428,12 @@ export default function DealDetailPage({
               {lang === 'ar' ? 'المصادر والأدلة' : 'Sources and evidence'}
             </h3>
             <div className="mt-4 space-y-5">
-              {deal.official_sources.map((src, i) => (
+              {deal.official_sources.map((src, i) => {
+                const safeSourceHref = safeDealUrl(src.url);
+                return (
                 <div key={i} className="min-w-0">
-                  {safeDealUrl(src.url) ? (
-                    <a href={safeDealUrl(src.url)!} target="_blank" rel="noopener noreferrer"
+                  {safeSourceHref ? (
+                    <a href={safeSourceHref} target="_blank" rel="noopener noreferrer"
                       className="inline-flex min-h-11 max-w-full items-center gap-1.5 text-sm font-medium text-emerald-400 hover:text-emerald-300">
                       <bdi className="min-w-0 [overflow-wrap:anywhere]">{src.title}</bdi>
                       <ExternalLink className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
@@ -452,7 +460,8 @@ export default function DealDetailPage({
                     ))}
                   </ul>
                 </div>
-              ))}
+                );
+              })}
             </div>
             <p className="mt-5 border-t border-line-subtle pt-4 text-xs text-ink-muted">
               {lang === 'ar' ? 'تاريخ المراجعة' : 'Reviewed on'}:{' '}

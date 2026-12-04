@@ -1,4 +1,4 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type HtmlTagDescriptor } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { publicSupabaseConfig } from './src/lib/environment';
@@ -17,7 +17,7 @@ export default defineConfig(({ command, mode }) => {
       {
         name: 'html-transform-perf',
         transformIndexHtml(html) {
-          const tags = [];
+          const tags: HtmlTagDescriptor[] = [];
           if (env.VITE_SUPABASE_URL) {
             try {
               const parsed = new URL(env.VITE_SUPABASE_URL);

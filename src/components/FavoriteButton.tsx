@@ -1,6 +1,6 @@
 import { Heart } from 'lucide-react';
 import { useFavorites } from '@/hooks/useFavorites';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 
 export interface FavoriteButtonProps {
   slug: string;

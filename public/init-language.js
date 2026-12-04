@@ -27,6 +27,12 @@
       var enSection = document.getElementById('english');
       if (arSection) arSection.hidden = isEn;
       if (enSection) enSection.hidden = !isEn;
+      var reloadButtons = document.querySelectorAll('[data-reload]');
+      for (var i = 0; i < reloadButtons.length; i += 1) {
+        reloadButtons[i].addEventListener('click', function () {
+          window.location.reload();
+        });
+      }
     }
   } catch (_) {}
 })();
