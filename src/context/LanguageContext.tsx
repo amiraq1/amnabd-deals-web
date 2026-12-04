@@ -1,16 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Lang, Localized } from '@/types';
 import { readLanguage, saveLanguage, withLanguageSearch } from '@/lib/languageStorage';
-
-interface LanguageContextValue {
-  lang: Lang;
-  dir: 'rtl' | 'ltr';
-  setLang: (lang: Lang) => void;
-  toggle: () => void;
-  pick: (l: Localized) => string;
-}
-
-const LanguageContext = createContext<LanguageContextValue | null>(null);
+import { LanguageContext, type LanguageContextValue } from './language';
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, updateLanguage] = useState<Lang>(() => readLanguage());
@@ -68,10 +59,4 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
-}
-
-export function useLanguage(): LanguageContextValue {
-  const ctx = useContext(LanguageContext);
-  if (!ctx) throw new Error('useLanguage must be used within LanguageProvider');
-  return ctx;
 }

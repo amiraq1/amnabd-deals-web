@@ -66,7 +66,8 @@ export function getFavorites(override?: Storage | null): string[] {
     memoryFavorites = [...sanitized];
     return sanitized;
   } catch {
-    // Corrupted JSON: fallback safely without crashing and return empty array
+    // Corrupted JSON: fallback safely without crashing and reset stale memory
+    memoryFavorites = [];
     return [];
   }
 }
@@ -99,7 +100,6 @@ export function saveFavorites(slugs: string[], override?: Storage | null): boole
     if (override === undefined) {
       try {
         storage.setItem(LEGACY_FAVORITES_STORAGE_KEY, JSON.stringify(sanitized));
-        window.dispatchEvent(new CustomEvent(UNIFIED_EVENT));
       } catch {
         /* ignore */
       }

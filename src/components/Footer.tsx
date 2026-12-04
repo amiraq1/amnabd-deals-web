@@ -1,5 +1,5 @@
 import { ShieldAlert, ExternalLink } from 'lucide-react';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { languageSearchForLocation } from '@/lib/languageStorage';
 
 export default function Footer() {
@@ -7,7 +7,7 @@ export default function Footer() {
   const languageQuery = languageSearchForLocation(
     '',
     lang,
-    window.location.search,
+    typeof window !== 'undefined' ? window.location.search : '',
   );
   const localizedPath = (path: string) =>
     `${path}${languageQuery ? `?${languageQuery}` : ''}`;

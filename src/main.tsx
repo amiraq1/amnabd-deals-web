@@ -14,8 +14,11 @@ const migrated = migrateLegacyHashLocation({
 });
 if (migrated) window.history.replaceState(null, '', migrated);
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+const rootElement = document.getElementById('root');
+if (rootElement) {
+  createRoot(rootElement).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+}

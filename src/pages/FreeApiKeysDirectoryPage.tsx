@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import {
   FREE_API_KEY_ENTRIES,
   type ApiDirectoryType,

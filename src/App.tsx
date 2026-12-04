@@ -1,5 +1,6 @@
 import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LanguageProvider, useLanguage } from '@/context/LanguageContext';
+import { LanguageProvider } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { loadConfig, loadDeals, loadGuides } from '@/lib/loadResources';
 import {
   isHashOnlyLocationChange,
@@ -342,8 +343,15 @@ function AppInner() {
 
   const deal = route.name === 'deal' ? deals.find((row) => row.slug === route.slug) : undefined;
   const guide = deal ? (guideRows.find((row) => row.slug === deal.slug) ?? null) : null;
-  const guideNames: Record<string, { ar: string; en: string }> = Object.create(null);
-  for (const row of deals) guideNames[row.slug] = { ar: row.name_ar, en: row.name_en };
+  const guideNames = useMemo(() => {
+    const map: Record<string, { ar: string; en: string }> = Object.create(null);
+    for (const row of deals) map[row.slug] = { ar: row.name_ar, en: row.name_en };
+    return map;
+  }, [deals]);
+  const comparisonSlugs = useMemo(
+    () => (route.name === 'compare' ? parseComparisonSlugs(window.location.search) : []),
+    [route.name]
+  );
   const omitted =
     (offers.status === 'ready' ? offers.data?.omitted ?? 0 : 0) +
     (guides.status === 'ready' ? guides.data?.omitted ?? 0 : 0);
@@ -367,9 +375,15 @@ function AppInner() {
       }
     };
     refresh();
-    const timer = window.setInterval(refresh, 60000);
-    document.addEventListener('visibilitychange', refresh);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };
+    const onInterval = () => {
+      if (!document.hidden) refresh();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState !== 'hidden') refresh();
+    };
+    const timer = window.setInterval(onInterval, 60000);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisibility); };
   }, [route, deal, lang, offers.status]);
 
   let content: JSX.Element;
@@ -442,7 +456,7 @@ function AppInner() {
     ) : (
       <ComparisonPage
         deals={deals}
-        slugs={parseComparisonSlugs(window.location.search)}
+        slugs={comparisonSlugs}
         onBackToHome={() => navigate({ name: 'home' })}
         onClearAndBack={() => {
           onClearComparison();

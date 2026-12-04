@@ -10,7 +10,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { Deal } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { AGGREGATIONS, type AggregationConfig } from '@/lib/aggregations';
 import { isVerifiedReview } from '@/lib/verification';
 import { getTimingState } from '@/lib/dealTiming';
@@ -44,7 +44,9 @@ export default function CollectionPage({
   const { lang, dir } = useLanguage();
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   useEffect(() => {
-    const refresh = () => setReferenceNow(new Date());
+    const refresh = () => {
+      if (document.visibilityState !== 'hidden') setReferenceNow(new Date());
+    };
     const timer = window.setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', refresh);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', refresh); };

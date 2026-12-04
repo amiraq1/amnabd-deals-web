@@ -1,5 +1,5 @@
 import { Compass } from 'lucide-react';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 
 interface NotFoundPageProps {
   onBack: () => void;

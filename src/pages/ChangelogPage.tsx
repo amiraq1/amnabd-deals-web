@@ -1,7 +1,7 @@
 import { useMemo, useState, type MouseEvent } from 'react';
 import { ArrowLeft, ArrowRight, Rss, Send, History, Clock, CheckCircle2, Archive } from 'lucide-react';
 import type { Deal } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { safeUrl } from '@/lib/safeUrl';
 import {
   buildChangelogEntries,
@@ -197,7 +197,7 @@ export default function ChangelogPage({
                         href={reviewHistoryDealHref(entry.dealSlug, lang)}
                         onClick={(event) => openDeal(event, entry.dealSlug)}
                         aria-label={`${lang === 'ar' ? 'عرض تفاصيل' : 'View details for'} ${entry.dealTitle}`}
-                        className={`inline-flex shrink-0 items-center gap-1 self-start text-xs font-medium text-stone-300 transition-colors hover:text-stone-100 ${focusRing}`}
+                        className={`inline-flex min-h-11 shrink-0 items-center gap-1 self-start text-xs font-medium text-stone-300 transition-colors hover:text-stone-100 ${focusRing}`}
                       >
                         <span>{lang === 'ar' ? 'عرض التفاصيل ←' : 'View Details →'}</span>
                       </a>

@@ -1,6 +1,6 @@
 import { CalendarDays, ExternalLink } from 'lucide-react';
 import type { GuideSectionKey, SiteConfig, UsageGuide } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { safeDealUrl } from '@/lib/safeUrl';
 import { reviewDateLabel } from '@/lib/format';
 import { OFFICIAL_TOOL_NAMES } from '@/lib/dealMetadata';
@@ -119,7 +119,7 @@ export default function UsageGuidePage({ guides, config, guideNames, loading }: 
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-stone-300 transition-colors hover:border-line-hover hover:text-stone-100 ${focusRing}`}
+                    className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs text-stone-300 transition-colors hover:border-line-hover hover:text-stone-100 ${focusRing}`}
                   >
                     <bdi className="truncate">{url}</bdi>
                     <ExternalLink className="h-3 w-3 shrink-0 rtl:-scale-x-100" aria-hidden="true" />

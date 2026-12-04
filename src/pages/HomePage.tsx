@@ -17,7 +17,7 @@ import {
   ArrowDown,
 } from 'lucide-react';
 import type { Deal, FilterState, SiteConfig, SortOption } from '@/types';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import {
   buildDealCorpus,
   categoryOptions,
@@ -26,6 +26,7 @@ import {
 } from '@/lib/discovery';
 import { matchesEligibility } from '@/lib/eligibility';
 import { compileQuery } from '@/lib/normalize';
+import { parseCalendarDate } from '@/lib/instants';
 import { reviewDateLabel } from '@/lib/format';
 import { tristateLabel } from '@/lib/tristate';
 import { classifyDeadline, deadlineTierLabel, sortDeals } from '@/lib/dealSort';
@@ -76,6 +77,21 @@ const USE_CASE_LABELS: Record<string, { ar: string; en: string }> = {
   learning: { ar: 'تعلّم وتدريب', en: 'Learning & Ed' },
   data: { ar: 'تحليل بيانات', en: 'Data Analytics' },
 };
+
+const DEADLINE_GROUP_HEADINGS = {
+  ar: [
+    'مواعيد قادمة بتوقيت صريح',
+    'تواريخ تقويمية دون ساعة',
+    'مواعيد أو تواريخ سابقة',
+    'مواعيد غير معلومة',
+  ],
+  en: [
+    'Upcoming exact times',
+    'Calendar dates without hours',
+    'Past recorded dates or times',
+    'Unknown deadlines',
+  ],
+} as const;
 
 
 export default function HomePage({
@@ -161,7 +177,9 @@ export default function HomePage({
 
   const [referenceNow, setReferenceNow] = useState(() => new Date());
   useEffect(() => {
-    const refresh = () => setReferenceNow(new Date());
+    const refresh = () => {
+      if (document.visibilityState !== 'hidden') setReferenceNow(new Date());
+    };
     const timer = window.setInterval(refresh, 60000);
     document.addEventListener('visibilitychange', refresh);
     return () => {
@@ -192,13 +210,13 @@ export default function HomePage({
     [deals],
   );
 
+  const availableSlugs = useMemo(
+    () => deals.map((deal) => deal.slug),
+    [deals],
+  );
   const validSavedCount = useMemo(
-    () =>
-      countValidSavedDeals(
-        savedList,
-        deals.map((deal) => deal.slug),
-      ),
-    [savedList, deals],
+    () => countValidSavedDeals(savedList, availableSlugs),
+    [savedList, availableSlugs],
   );
 
   // Precompute searchable corpora once per deals load
@@ -242,16 +260,14 @@ export default function HomePage({
   // Safe calculation of days since last review
   const daysSinceLastReview = useMemo(() => {
     const now = referenceNow.getTime();
-    const validDays = deals
-      .map((d) => {
-        if (!d.review?.reviewed_on) return null;
-        const t = new Date(d.review.reviewed_on).getTime();
-        if (Number.isNaN(t)) return null;
-        return Math.max(0, Math.floor((now - t) / (1000 * 60 * 60 * 24)));
-      })
-      .filter((days): days is number => days !== null);
-
-    return validDays.length > 0 ? Math.min(...validDays) : null;
+    let minDays: number | null = null;
+    for (const d of deals) {
+      const t = parseCalendarDate(d.review?.reviewed_on);
+      if (t === null) continue;
+      const days = Math.max(0, Math.floor((now - t) / (1000 * 60 * 60 * 24)));
+      if (minDays === null || days < minDays) minDays = days;
+    }
+    return minDays;
   }, [deals, referenceNow]);
 
   // Available use-cases extracted from active deals
@@ -843,7 +859,7 @@ export default function HomePage({
               <button
                 type="button"
                 onClick={() => setSharedListDismissed(true)}
-                className="rounded-xl border border-line bg-surface-raised p-2 text-stone-400 transition hover:border-line-hover hover:bg-surface-overlay hover:text-stone-200 focus-visible:outline-brand"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-surface-raised text-stone-400 transition hover:border-line-hover hover:bg-surface-overlay hover:text-stone-200 focus-visible:outline-brand"
                 aria-label={lang === 'ar' ? 'إغلاق التنبيه' : 'Dismiss notice'}
               >
                 <X className="h-4 w-4" />
@@ -904,7 +920,8 @@ export default function HomePage({
                   e.preventDefault();
                   const target = document.getElementById('deals-list');
                   if (target) {
-                    target.scrollIntoView({ behavior: 'smooth' });
+                    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
                   }
                 }}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface-overlay px-5 py-2.5 text-sm font-semibold text-stone-100 transition-colors hover:border-line-hover hover:bg-surface-overlay hover:text-white"
@@ -1623,37 +1640,24 @@ export default function HomePage({
             )}
             <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {listed.map((deal, i) => {
-                const tier = classifyDeadline(
-                  deal.registration.deadline,
-                  referenceNow,
-                ).tier;
-                const previous = i > 0 ? listed[i - 1] : undefined;
+                const isDeadlineSort = filterState.sort === 'deadline';
+                const tier = isDeadlineSort
+                  ? classifyDeadline(deal.registration.deadline, referenceNow).tier
+                  : 4;
+                const previous = isDeadlineSort && i > 0 ? listed[i - 1] : undefined;
                 const firstInGroup =
-                  !previous ||
-                  classifyDeadline(previous.registration.deadline, referenceNow)
-                    .tier !== tier;
-                const headings =
-                  lang === 'ar'
-                    ? [
-                        'مواعيد قادمة بتوقيت صريح',
-                        'تواريخ تقويمية دون ساعة',
-                        'مواعيد أو تواريخ سابقة',
-                        'مواعيد غير معلومة',
-                      ]
-                    : [
-                        'Upcoming exact times',
-                        'Calendar dates without hours',
-                        'Past recorded dates or times',
-                        'Unknown deadlines',
-                      ];
+                  isDeadlineSort &&
+                  (!previous ||
+                    classifyDeadline(previous.registration.deadline, referenceNow)
+                      .tier !== tier);
                 return (
                   <div key={deal.id} className="contents">
-                    {filterState.sort === 'deadline' && firstInGroup && (
+                    {firstInGroup && (
                       <h2 className="col-span-full mt-4 text-base font-semibold text-stone-200">
-                        {headings[tier - 1]}
+                        {DEADLINE_GROUP_HEADINGS[lang][tier - 1]}
                       </h2>
                     )}
-                    {filterState.sort === 'deadline' ? (
+                    {isDeadlineSort ? (
                       <div className="flex min-w-0 flex-col gap-2">
                         <p className="text-sm text-stone-300">
                           {deadlineTierLabel(

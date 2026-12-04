@@ -79,6 +79,13 @@ const COPY: Record<string, RouteCopy> = {
       en: 'The deals you saved in this browser.',
     },
   },
+  compare: {
+    title: { ar: 'مقارنة عرضين', en: 'Compare two offers' },
+    description: {
+      ar: 'مقارنة مباشرة للحقول المسجلة بين عرضين دون تقييم أو ترتيب.',
+      en: 'Side-by-side comparison of recorded fields for two offers without scoring or ranking.',
+    },
+  },
   changelog: {
     title: { ar: 'سجل مراجعات العروض', en: 'Offer Review History' },
     description: {

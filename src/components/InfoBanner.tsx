@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, HelpCircle, ExternalLink } from 'lucide-react';
-import { useLanguage } from '@/context/LanguageContext';
+import { useLanguage } from '@/context/language';
 import { safeUrl } from '@/lib/safeUrl';
 
 interface InfoBannerProps {

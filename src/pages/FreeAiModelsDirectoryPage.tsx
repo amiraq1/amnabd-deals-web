@@ -21,12 +21,21 @@ import {
   type AiModelUnknownPolicy,
   type FreeAiModelEntry,
 } from '@/content/freeAiModelsDirectory';
-import { useLanguage } from '@/context/LanguageContext';
-import { matchesQuery } from '@/lib/normalize';
+import { useLanguage } from '@/context/language';
+import { compileQuery, expandTextWithVariants } from '@/lib/normalize';
+import { matchesCorpus } from '@/lib/discovery';
 import { safeDealUrl } from '@/lib/safeUrl';
 import { parseModelFilters, serializeModelFilters, type ModelFilters, type ModelCategoryFilter, type ModelSortOrder } from '@/lib/modelFilterState';
 
 const MILLION_TOKENS = 1_000_000;
+const MODEL_CORPUS = new Map<string, string>(
+  FREE_AI_MODEL_ENTRIES.map((entry) => [
+    entry.id,
+    expandTextWithVariants(
+      [entry.name, entry.modelId, entry.providerName, entry.providerNameAr, entry.developer].join(' ')
+    ),
+  ])
+);
 type CategoryFilter = ModelCategoryFilter;
 type SortOrder = ModelSortOrder;
 type QuickUseChoice = 'coding' | 'vision' | 'long-context' | 'no-card';
@@ -322,10 +331,12 @@ export default function FreeAiModelsDirectoryPage() {
   }).format(new Date(`${FREE_AI_MODELS_DIRECTORY_LAST_VERIFIED}T12:00:00Z`));
 
   const filteredEntries = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase();
+    const queryGroups = compileQuery(query);
     const entries = FREE_AI_MODEL_ENTRIES.filter((entry) => {
-      const searchable = [entry.name, entry.modelId, entry.providerName, entry.providerNameAr, entry.developer].join(' ').toLocaleLowerCase();
-      if (normalizedQuery && !matchesQuery(searchable, normalizedQuery)) return false;
+      if (queryGroups.length > 0) {
+        const corpus = MODEL_CORPUS.get(entry.id) ?? '';
+        if (!matchesCorpus(corpus, queryGroups)) return false;
+      }
       if (providerFilter !== 'all' && entry.providerId !== providerFilter) return false;
       if (accessFilter !== 'all' && entry.accessType !== accessFilter) return false;
       if (usageFilter !== 'all' && !entry.capabilities.includes(usageFilter)) return false;
@@ -385,12 +396,12 @@ export default function FreeAiModelsDirectoryPage() {
         <h2 id="ai-model-search-title" className="font-heading text-base font-bold text-stone-100 sm:text-lg">{text.searchHeading}</h2>
         <label className="relative mt-3 block">
           <span className="sr-only">{text.search}</span>
-          <Search aria-hidden="true" className={`pointer-events-none absolute top-3.5 h-5 w-5 text-stone-500 ${ar ? 'right-3' : 'left-3'}`} />
+          <Search aria-hidden="true" className="pointer-events-none absolute start-3 top-3.5 h-5 w-5 text-stone-500" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={text.search}
-            className={`min-h-12 w-full rounded-lg border border-line bg-surface py-3 text-base text-stone-100 placeholder:text-stone-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${ar ? 'pr-11 pl-3' : 'pl-11 pr-3'}`}
+            className="min-h-12 w-full rounded-lg border border-line bg-surface py-3 pe-3 ps-11 text-base text-stone-100 placeholder:text-stone-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
           />
         </label>
         <p className="mt-3 text-xs text-stone-400">

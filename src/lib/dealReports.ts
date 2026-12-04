@@ -70,6 +70,8 @@ export function parseReportedMap(raw: unknown, now = Date.now()): Record<string,
   }
 }
 
+const VALID_REASONS = new Set<ReportReason>(REPORT_REASON_OPTIONS.map((opt) => opt.value));
+
 function getReportedMap(storageOverride?: Storage | null, now = Date.now()): Record<string, number> {
   if (typeof window === 'undefined' && !storageOverride) return {};
   try {
@@ -79,7 +81,7 @@ function getReportedMap(storageOverride?: Storage | null, now = Date.now()): Rec
     // so existing visitors do not lose their 24-hour cooldown state.
     const legacyRaw = storage.getItem(LEGACY_REPORT_STORAGE_KEY);
     if (legacyRaw !== null) {
-      storage.setItem(REPORT_STORAGE_KEY, legacyRaw);
+      if (storage.getItem(REPORT_STORAGE_KEY) === null) storage.setItem(REPORT_STORAGE_KEY, legacyRaw);
       storage.removeItem(LEGACY_REPORT_STORAGE_KEY);
     }
     const raw = storage.getItem(REPORT_STORAGE_KEY);
@@ -119,9 +121,12 @@ export async function submitDealReport(
     return { ok: true, mode: 'blocked_bot' };
   }
 
-  const cleanSlug = payload.dealSlug.trim();
+  const cleanSlug = typeof payload.dealSlug === 'string' ? payload.dealSlug.trim() : '';
   if (!cleanSlug || cleanSlug.length < 2 || cleanSlug.length > 120) {
     throw new Error('معرّف العرض غير صالح');
+  }
+  if (!VALID_REASONS.has(payload.reason)) {
+    throw new Error('سبب البلاغ غير صالح');
   }
 
   // 2. Prevent spam: 24h per-deal cooldown

@@ -1,6 +1,10 @@
+import type { PostgrestClient } from '@supabase/postgrest-js';
 import { getSupabase } from './supabase';
 import { ResourceError } from './resource';
 import { validateConfig, validateDeals, validateGuides } from './validate';
+
+const DEFAULT_PAGE_SIZE = 500;
+const MAX_PAGES = 100;
 
 const DEAL_COLUMNS = [
   'id',
@@ -30,29 +34,73 @@ function diagnostic(rejectedRows: number, normalizedFields: number) {
     console.warn('[data] validation_summary', { rejectedRows, normalizedFields });
 }
 
-export async function loadDeals(signal: AbortSignal) {
-  const response = await getSupabase()
-    .from('deals')
-    .select(DEAL_COLUMNS)
-    .order('created_at', { ascending: false, nullsFirst: false })
-    .order('id', { ascending: true })
-    .abortSignal(signal);
-  if (response.error) throw new ResourceError('network');
-  const result = validateDeals(response.data);
+interface PageClient {
+  from: PostgrestClient['from'];
+}
+
+export interface LoadCollectionOptions {
+  client?: PageClient;
+  pageSize?: number;
+}
+
+async function fetchAllPages(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: unknown; error: unknown }>,
+  pageSize: number
+): Promise<unknown[]> {
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) {
+    throw new RangeError('Page size must be an integer between 1 and 1000');
+  }
+  const rows: unknown[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const from = page * pageSize;
+    const to = from + pageSize - 1;
+    const response = await fetchPage(from, to);
+    if (response.error) throw new ResourceError('network');
+    if (!Array.isArray(response.data)) throw new ResourceError('invalid');
+    rows.push(...response.data);
+    if (response.data.length < pageSize) break;
+  }
+  return rows;
+}
+
+export async function loadDeals(signal: AbortSignal, options: LoadCollectionOptions = {}) {
+  const client = options.client ?? getSupabase();
+  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
+  const rows = await fetchAllPages(
+    (from, to) =>
+      client
+        .from('deals')
+        .select(DEAL_COLUMNS)
+        .order('created_at', { ascending: false, nullsFirst: false })
+        .order('id', { ascending: true })
+        .range(from, to)
+        .abortSignal(signal),
+    pageSize
+  );
+  const result = validateDeals(rows);
   diagnostic(result.rejectedRows, result.normalizedFields);
   if (result.invalidCollection || (result.rejectedRows > 0 && result.values.length === 0))
     throw new ResourceError('invalid');
   return { value: result.values, omitted: result.rejectedRows };
 }
 
-export async function loadGuides(signal: AbortSignal) {
-  const response = await getSupabase()
-    .from('usage_guides')
-    .select(GUIDE_COLUMNS)
-    .order('slug')
-    .abortSignal(signal);
-  if (response.error) throw new ResourceError('network');
-  const result = validateGuides(response.data);
+export async function loadGuides(signal: AbortSignal, options: LoadCollectionOptions = {}) {
+  const client = options.client ?? getSupabase();
+  const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
+  const rows = await fetchAllPages(
+    (from, to) =>
+      client
+        .from('usage_guides')
+        .select(GUIDE_COLUMNS)
+        .order('slug')
+        .range(from, to)
+        .abortSignal(signal),
+    pageSize
+  );
+  const result = validateGuides(rows);
   diagnostic(result.rejectedRows, result.normalizedFields);
   if (result.invalidCollection || (result.rejectedRows > 0 && result.values.length === 0))
     throw new ResourceError('invalid');
