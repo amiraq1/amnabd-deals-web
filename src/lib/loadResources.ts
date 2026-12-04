@@ -43,12 +43,39 @@ export interface LoadCollectionOptions {
   pageSize?: number;
 }
 
+async function executePageFetch(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: unknown; error: unknown }>,
+  from: number,
+  to: number,
+  signal?: AbortSignal
+): Promise<unknown[]> {
+  if (signal?.aborted) throw new ResourceError('cancelled');
+  let response: { data: unknown; error: unknown };
+  try {
+    response = await fetchPage(from, to);
+  } catch (error) {
+    if (signal?.aborted || (error instanceof ResourceError && error.kind === 'cancelled')) {
+      throw new ResourceError('cancelled');
+    }
+    if (error instanceof ResourceError) throw error;
+    throw new ResourceError('network');
+  }
+  if (signal?.aborted) throw new ResourceError('cancelled');
+  if (response.error) throw new ResourceError('network');
+  if (!Array.isArray(response.data)) throw new ResourceError('invalid');
+  return response.data;
+}
+
 async function fetchAllPages(
   fetchPage: (
     from: number,
     to: number
   ) => PromiseLike<{ data: unknown; error: unknown }>,
-  pageSize: number
+  pageSize: number,
+  signal?: AbortSignal
 ): Promise<unknown[]> {
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) {
     throw new RangeError('Page size must be an integer between 1 and 1000');
@@ -57,12 +84,16 @@ async function fetchAllPages(
   for (let page = 0; page < MAX_PAGES; page += 1) {
     const from = page * pageSize;
     const to = from + pageSize - 1;
-    const response = await fetchPage(from, to);
-    if (response.error) throw new ResourceError('network');
-    if (!Array.isArray(response.data)) throw new ResourceError('invalid');
-    rows.push(...response.data);
-    if (response.data.length < pageSize) break;
+    const pageRows = await executePageFetch(fetchPage, from, to, signal);
+    rows.push(...pageRows);
+    if (pageRows.length < pageSize) return rows;
   }
+
+  // Probe one row past MAX_PAGES * pageSize so exact-limit catalogs succeed
+  // while truncated catalogs fail explicitly rather than returning partial data.
+  const limitOffset = MAX_PAGES * pageSize;
+  const probeRows = await executePageFetch(fetchPage, limitOffset, limitOffset, signal);
+  if (probeRows.length > 0) throw new ResourceError('invalid');
   return rows;
 }
 
@@ -78,7 +109,8 @@ export async function loadDeals(signal: AbortSignal, options: LoadCollectionOpti
         .order('id', { ascending: true })
         .range(from, to)
         .abortSignal(signal),
-    pageSize
+    pageSize,
+    signal
   );
   const result = validateDeals(rows);
   diagnostic(result.rejectedRows, result.normalizedFields);
@@ -98,7 +130,8 @@ export async function loadGuides(signal: AbortSignal, options: LoadCollectionOpt
         .order('slug')
         .range(from, to)
         .abortSignal(signal),
-    pageSize
+    pageSize,
+    signal
   );
   const result = validateGuides(rows);
   diagnostic(result.rejectedRows, result.normalizedFields);

@@ -44,18 +44,31 @@ function createMockStorage(initial = {}) {
   };
 }
 
-function makeFakeSupabaseClient({ tables, errorOnPage = null, invalidData = false }) {
+function makeFakeSupabaseClient({
+  tables,
+  errorOnPage = null,
+  errorOnOffset = null,
+  invalidData = false,
+  onRange = null,
+}) {
   const rangesRequested = [];
+  const queries = [];
   return {
     rangesRequested,
+    queries,
     from(table) {
       let rangeStart = 0;
       let rangeEnd = 999;
+      let selected = null;
+      const orders = [];
+      let signal = null;
       const builder = {
-        select() {
+        select(cols) {
+          selected = cols;
           return builder;
         },
-        order() {
+        order(col, opts) {
+          orders.push({ col, opts });
           return builder;
         },
         range(from, to) {
@@ -64,15 +77,26 @@ function makeFakeSupabaseClient({ tables, errorOnPage = null, invalidData = fals
           rangesRequested.push({ table, from, to });
           return builder;
         },
-        abortSignal() {
+        abortSignal(abortSig) {
+          signal = abortSig;
           return builder;
         },
         maybeSingle() {
           return Promise.resolve({ data: tables[table] ?? null, error: null });
         },
         then(onFulfilled, onRejected) {
+          queries.push({ table, selected, orders: [...orders], from: rangeStart, to: rangeEnd, signal });
+          if (onRange) {
+            onRange({ table, from: rangeStart, to: rangeEnd, signal });
+          }
+          if (signal?.aborted) {
+            return Promise.resolve({ data: null, error: { message: 'AbortError: aborted' } }).then(
+              onFulfilled,
+              onRejected
+            );
+          }
           const pageIndex = Math.floor(rangeStart / (rangeEnd - rangeStart + 1));
-          if (errorOnPage === pageIndex) {
+          if (errorOnOffset === rangeStart || errorOnPage === pageIndex) {
             return Promise.resolve({ data: null, error: { message: 'boom' } }).then(
               onFulfilled,
               onRejected
@@ -180,6 +204,137 @@ describe('loadResources pagination', () => {
       () => loadDeals(new AbortController().signal, { client, pageSize: 500 }),
       (err) => err?.kind === 'invalid'
     );
+  });
+
+  test('loadDeals succeeds below MAX_PAGES * pageSize without firing a boundary probe', async () => {
+    const dealRows = Array.from({ length: 199 }, (_, index) => ({
+      id: `id-${index}`,
+      slug: `deal-${index}`,
+      name_ar: `عرض ${index}`,
+      name_en: `Deal ${index}`,
+    }));
+    const client = makeFakeSupabaseClient({ tables: { deals: dealRows } });
+    const result = await loadDeals(new AbortController().signal, { client, pageSize: 2 });
+    assert.equal(result.value.length, 199);
+    assert.equal(client.rangesRequested.length, 100);
+    assert.deepEqual(client.rangesRequested.at(-1), { table: 'deals', from: 198, to: 199 });
+  });
+
+  test('loadDeals succeeds for exactly MAX_PAGES * pageSize records after one-row boundary probe', async () => {
+    const dealRows = Array.from({ length: 200 }, (_, index) => ({
+      id: `id-${index}`,
+      slug: `deal-${index}`,
+      name_ar: `عرض ${index}`,
+      name_en: `Deal ${index}`,
+    }));
+    const controller = new AbortController();
+    const client = makeFakeSupabaseClient({ tables: { deals: dealRows } });
+    const result = await loadDeals(controller.signal, { client, pageSize: 2 });
+    assert.equal(result.value.length, 200);
+    assert.equal(result.omitted, 0);
+    assert.equal(client.rangesRequested.length, 101);
+    assert.deepEqual(client.rangesRequested.at(-1), { table: 'deals', from: 200, to: 200 });
+    const firstQuery = client.queries[0];
+    const probeQuery = client.queries.at(-1);
+    assert.equal(probeQuery.selected, firstQuery.selected);
+    assert.deepEqual(probeQuery.orders, firstQuery.orders);
+    assert.equal(probeQuery.signal, controller.signal);
+  });
+
+  test('loadDeals and loadGuides reject when catalog exceeds MAX_PAGES * pageSize', async () => {
+    const dealRows = Array.from({ length: 250 }, (_, index) => ({
+      id: `id-${index}`,
+      slug: `deal-${index}`,
+      name_ar: `عرض ${index}`,
+      name_en: `Deal ${index}`,
+    }));
+    const dealsClient = makeFakeSupabaseClient({ tables: { deals: dealRows } });
+    await assert.rejects(
+      () => loadDeals(new AbortController().signal, { client: dealsClient, pageSize: 2 }),
+      (err) => err?.kind === 'invalid'
+    );
+    assert.deepEqual(dealsClient.rangesRequested.at(-1), { table: 'deals', from: 200, to: 200 });
+
+    const guideRows = Array.from({ length: 201 }, (_, index) => ({
+      slug: `deal-${index}`,
+      sections: {},
+    }));
+    const guidesClient = makeFakeSupabaseClient({ tables: { usage_guides: guideRows } });
+    await assert.rejects(
+      () => loadGuides(new AbortController().signal, { client: guidesClient, pageSize: 2 }),
+      (err) => err?.kind === 'invalid'
+    );
+    assert.deepEqual(guidesClient.rangesRequested.at(-1), {
+      table: 'usage_guides',
+      from: 200,
+      to: 200,
+    });
+  });
+
+  test('loadDeals fails explicitly when boundary probe returns one additional record', async () => {
+    const dealRows = Array.from({ length: 201 }, (_, index) => ({
+      id: `id-${index}`,
+      slug: `deal-${index}`,
+      name_ar: `عرض ${index}`,
+      name_en: `Deal ${index}`,
+    }));
+    const client = makeFakeSupabaseClient({ tables: { deals: dealRows } });
+    await assert.rejects(
+      () => loadDeals(new AbortController().signal, { client, pageSize: 2 }),
+      (err) => err?.kind === 'invalid'
+    );
+    assert.equal(client.rangesRequested.length, 101);
+    assert.deepEqual(client.rangesRequested.at(-1), { table: 'deals', from: 200, to: 200 });
+  });
+
+  test('loadDeals propagates ResourceError network when boundary probe fails', async () => {
+    const dealRows = Array.from({ length: 200 }, (_, index) => ({
+      id: `id-${index}`,
+      slug: `deal-${index}`,
+      name_ar: `عرض ${index}`,
+      name_en: `Deal ${index}`,
+    }));
+    const client = makeFakeSupabaseClient({ tables: { deals: dealRows }, errorOnOffset: 200 });
+    await assert.rejects(
+      () => loadDeals(new AbortController().signal, { client, pageSize: 2 }),
+      (err) => err?.kind === 'network'
+    );
+    assert.deepEqual(client.rangesRequested.at(-1), { table: 'deals', from: 200, to: 200 });
+  });
+
+  test('loadDeals propagates ResourceError cancelled when aborted during boundary probe', async () => {
+    const dealRows = Array.from({ length: 200 }, (_, index) => ({
+      id: `id-${index}`,
+      slug: `deal-${index}`,
+      name_ar: `عرض ${index}`,
+      name_en: `Deal ${index}`,
+    }));
+    const controller = new AbortController();
+    const client = makeFakeSupabaseClient({
+      tables: { deals: dealRows },
+      onRange: ({ from, to }) => {
+        if (from === 200 && to === 200) controller.abort();
+      },
+    });
+    await assert.rejects(
+      () => loadDeals(controller.signal, { client, pageSize: 2 }),
+      (err) => err?.kind === 'cancelled'
+    );
+    assert.deepEqual(client.rangesRequested.at(-1), { table: 'deals', from: 200, to: 200 });
+  });
+
+  test('loadDeals quarantines duplicate slugs at exact MAX_PAGES boundary without truncation', async () => {
+    const dealRows = Array.from({ length: 200 }, (_, index) => ({
+      id: `id-${index}`,
+      slug: index === 199 ? 'deal-0' : `deal-${index}`,
+      name_ar: `عرض ${index}`,
+      name_en: `Deal ${index}`,
+    }));
+    const client = makeFakeSupabaseClient({ tables: { deals: dealRows } });
+    const result = await loadDeals(new AbortController().signal, { client, pageSize: 2 });
+    assert.equal(result.value.length, 199);
+    assert.equal(result.omitted, 1);
+    assert.deepEqual(client.rangesRequested.at(-1), { table: 'deals', from: 200, to: 200 });
   });
 });
 
