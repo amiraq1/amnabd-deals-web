@@ -3,7 +3,7 @@ export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
-      borderRadius: { card: '0.75rem', control: '0.5rem' },
+      borderRadius: { card: '1rem', control: '0.625rem' },
       boxShadow: {
         card: 'var(--shadow-card)',
         'card-hover': 'var(--shadow-card-hover)',
@@ -13,7 +13,7 @@ export default {
         ink: {
           DEFAULT: '#f5f5f4', // Warm white (Stone-100)
           secondary: '#a8a29e', // Stone-400
-          muted: '#94a3b8', // AA compliant against raised surface (7.18:1)
+          muted: '#94a3b8', // AA compliant against raised surface
         },
         identity: {
           0: { ink: '#a7f3d0', surface: '#064e3b', line: '#047857' },
@@ -24,19 +24,19 @@ export default {
           5: { ink: '#cbd5e1', surface: '#1e293b', line: '#475569' },
         },
         line: {
-          DEFAULT: 'var(--border, rgba(148, 163, 184, 0.23))', // Unified crisp border
-          card: 'var(--border, rgba(148, 163, 184, 0.23))', // Card border
-          'card-hover': 'var(--border-hover, rgba(148, 163, 184, 0.35))',
-          subtle: '#142025',
-          hover: 'var(--border-hover, rgba(148, 163, 184, 0.35))', // Interactive hover border
+          DEFAULT: 'var(--border, rgba(255, 255, 255, 0.10))',
+          card: 'var(--border, rgba(255, 255, 255, 0.10))',
+          'card-hover': 'var(--border-hover, rgba(16, 185, 129, 0.38))',
+          subtle: '#141c18',
+          hover: 'var(--border-hover, rgba(16, 185, 129, 0.38))',
           control: '#64748b', // AA non-text contrast >= 3:1 against bg & raised
         },
         surface: {
-          DEFAULT: '#0b0b0a', // Editorial warm charcoal canvas
-          card: 'var(--surface-1, #12242a)', // Elevated card surface (1.23:1 vs #0b0b0a)
-          'card-inner': 'var(--surface-2, rgba(255, 255, 255, 0.04))', // Inner section/facts
-          raised: '#12242a', // Elevated editorial surface (Variant C emerald tint)
-          overlay: '#162e36', // Top overlays / menus / buttons / sub-panels
+          DEFAULT: '#070908', // Deep Obsidian canvas
+          card: 'var(--surface-1, #0c100e)', // Elevated Obsidian card surface
+          'card-inner': 'var(--surface-2, rgba(255, 255, 255, 0.035))',
+          raised: '#0c100e',
+          overlay: '#111814',
         },
         brand: {
           DEFAULT: '#10b981', // Emerald-500 reserved for verified badges & affirmative actions
@@ -76,4 +76,3 @@ export default {
     },
   },
   plugins: [],
-};
