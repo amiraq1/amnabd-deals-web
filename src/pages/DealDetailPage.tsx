@@ -254,11 +254,69 @@ export default function DealDetailPage({
               ? 'الحفظ محلي في هذا المتصفح فقط.'
               : 'Saves stay in this browser only.'}
           </p>
+
+          {/* أهم ثلاث حقول مسجّلة، بنفس المصادر المعروضة أدناه. */}
+          <dl className="mt-5 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
+            <div className="min-w-0 rounded-control border border-line bg-surface-overlay p-3">
+              <dt className="text-xs uppercase tracking-wider text-ink-muted">
+                {lang === 'ar' ? 'المنفعة' : 'Benefit'}
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">
+                <bdi>{primaryBenefit(deal, lang)}</bdi>
+              </dd>
+            </div>
+            <div className="min-w-0 rounded-control border border-line bg-surface-overlay p-3">
+              <dt className="text-xs uppercase tracking-wider text-ink-muted">
+                {lang === 'ar' ? 'لمن' : 'Who'}
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">
+                <bdi>{eligibilitySummary(deal, lang)}</bdi>
+              </dd>
+            </div>
+            <div className="min-w-0 rounded-control border border-line bg-surface-overlay p-3">
+              <dt className="text-xs uppercase tracking-wider text-ink-muted">
+                {lang === 'ar' ? 'الموعد المسجّل' : 'Recorded deadline'}
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere] tabular-nums">
+                <bdi>
+                  <IsolatedText
+                    text={registrationDeadline(deal.registration.deadline, lang)}
+                  />
+                </bdi>
+              </dd>
+            </div>
+          </dl>
         </header>
 
+        {/* تنقّل داخلي سريع داخل الصفحة، يبقى ظاهرًا أثناء التمرير. */}
+        <nav
+          aria-label={lang === 'ar' ? 'أقسام العرض' : 'Deal sections'}
+          className="sticky top-16 z-30 mt-4 -mx-4 border-y border-line bg-surface/90 px-2 backdrop-blur-md sm:mx-0 sm:rounded-control sm:border"
+        >
+          <ul className="flex gap-1 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {[
+              { href: '#at-a-glance', label: lang === 'ar' ? 'ملخص سريع' : 'At a glance' },
+              { href: '#deal-truth', label: lang === 'ar' ? 'الأهلية والأدلة' : 'Eligibility & evidence' },
+              ...(activationGuide
+                ? [{ href: '#how-to-activate', label: lang === 'ar' ? 'طريقة التفعيل' : 'Activation' }]
+                : []),
+            ].map((item) => (
+              <li key={item.href} className="shrink-0">
+                <a
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         <section
+          id="at-a-glance"
           aria-labelledby="quick-summary-heading"
-          className="mt-section rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-7"
+          className="mt-section scroll-mt-32 rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-7"
         >
           <h2
             id="quick-summary-heading"
@@ -322,8 +380,9 @@ export default function DealDetailPage({
         </section>
 
         <section
+          id="deal-truth"
           aria-labelledby="deal-truth-heading"
-          className="mt-8 rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-7"
+          className="mt-8 scroll-mt-32 rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-7"
         >
           <div className="mb-5">
             <h2
