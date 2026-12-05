@@ -15,6 +15,8 @@ import {
   ArrowUpLeft,
   ArrowUpRight,
   ArrowDown,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import type { Deal, FilterState, SiteConfig, SortOption } from '@/types';
 import { useLanguage } from '@/context/language';
@@ -109,7 +111,7 @@ export default function HomePage({
   onClearComparison,
   onOpenComparison,
 }: HomePageProps) {
-  const { lang, pick } = useLanguage();
+  const { lang, dir, pick } = useLanguage();
   const { savedList, savedSet, toggle, degraded, atLimit } = useSavedDeals();
   const { savedOnly, endingSoon, useCases: selectedUseCases } = filterState;
   const [showFilters, setShowFilters] = useState(false);
@@ -494,6 +496,46 @@ export default function HomePage({
     () => new Set(newestDeals.map((d) => d.slug)),
     [newestDeals],
   );
+
+  // شريط Featured قابل للتمرير: أسهم تتحرك بحسب اتجاه القراءة، وتُعطَّل عند الطرف.
+  const featuredRef = useRef<HTMLDivElement>(null);
+  const [featuredAtStart, setFeaturedAtStart] = useState(true);
+  const [featuredAtEnd, setFeaturedAtEnd] = useState(true);
+  const updateFeaturedEdges = useCallback(() => {
+    const el = featuredRef.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    const position = Math.abs(el.scrollLeft);
+    setFeaturedAtStart(position <= 4);
+    setFeaturedAtEnd(position >= max - 4);
+  }, []);
+  useEffect(() => {
+    updateFeaturedEdges();
+    const el = featuredRef.current;
+    if (!el) return;
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(updateFeaturedEdges);
+    observer?.observe(el, { box: 'border-box' });
+    window.addEventListener('resize', updateFeaturedEdges);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateFeaturedEdges);
+    };
+  }, [updateFeaturedEdges, newestDeals.length]);
+  const scrollFeatured = (direction: -1 | 1) => {
+    const el = featuredRef.current;
+    if (!el) return;
+    const reduced = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const readingOrder = dir === 'rtl' ? -1 : 1;
+    el.scrollBy({
+      left: direction * readingOrder * el.clientWidth * 0.9,
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  };
   const listed = useMemo(
     () =>
       newSlugs.size === 0
@@ -1476,30 +1518,75 @@ export default function HomePage({
                 {lang === 'ar' ? 'أحدث العروض المضافة' : 'Newest additions'}
               </h2>
             </div>
-            <span className="text-sm text-stone-400">
-              {lang === 'ar'
-                ? 'الأحدث أولًا حسب تاريخ الإضافة'
-                : 'Newest first by date added'}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="hidden text-sm text-stone-400 sm:inline">
+                {lang === 'ar'
+                  ? 'الأحدث أولًا حسب تاريخ الإضافة'
+                  : 'Newest first by date added'}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => scrollFeatured(-1)}
+                  disabled={featuredAtStart}
+                  aria-label={
+                    lang === 'ar' ? 'العروض الأحدث السابقة' : 'Previous newest deals'
+                  }
+                  className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface-raised text-stone-300 transition-colors hover:border-line-hover hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  {dir === 'rtl' ? (
+                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollFeatured(1)}
+                  disabled={featuredAtEnd}
+                  aria-label={
+                    lang === 'ar' ? 'العروض الأحدث التالية' : 'Next newest deals'
+                  }
+                  className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface-raised text-stone-300 transition-colors hover:border-line-hover hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                >
+                  {dir === 'rtl' ? (
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            ref={featuredRef}
+            onScroll={updateFeaturedEdges}
+            tabIndex={0}
+            role="region"
+            aria-label={lang === 'ar' ? 'شريط أحدث العروض' : 'Newest deals carousel'}
+            className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
             {newestDeals.map((deal) => (
-              <DealCard
+              <div
                 key={`new-${deal.slug}`}
-                deal={deal}
-                referenceNow={referenceNow}
-                country={filterState.country}
-                onOpen={onOpenDeal}
-                searchQuery={filterState.q}
-                isComparisonSelected={comparisonSelection.includes(deal.slug)}
-                comparisonDisabled={
-                  comparisonSelection.length >= 2 &&
-                  !comparisonSelection.includes(deal.slug)
-                }
-                onToggleComparison={onToggleComparison}
-                isSaved={savedSet.has(deal.slug)}
-                onToggleSave={toggle}
-              />
+                className="shrink-0 basis-[85%] snap-start sm:basis-[calc(50%-0.625rem)] lg:basis-[calc((100%-2.5rem)/3)]"
+              >
+                <DealCard
+                  deal={deal}
+                  referenceNow={referenceNow}
+                  country={filterState.country}
+                  onOpen={onOpenDeal}
+                  searchQuery={filterState.q}
+                  isComparisonSelected={comparisonSelection.includes(deal.slug)}
+                  comparisonDisabled={
+                    comparisonSelection.length >= 2 &&
+                    !comparisonSelection.includes(deal.slug)
+                  }
+                  onToggleComparison={onToggleComparison}
+                  isSaved={savedSet.has(deal.slug)}
+                  onToggleSave={toggle}
+                />
+              </div>
             ))}
           </div>
         </section>
