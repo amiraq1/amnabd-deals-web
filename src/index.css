@@ -4,20 +4,20 @@
 
 @layer base {
   :root {
-    --bg: #0b0b0a;
-    --surface-1: #12242a;
-    --surface-2: rgba(255, 255, 255, 0.04);
-    --surface-overlay: #162e36;
-    --border: rgba(148, 163, 184, 0.23);
-    --border-hover: rgba(148, 163, 184, 0.35);
-    --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    --shadow-card-hover: 0 8px 30px -4px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --bg: #070908;
+    --surface-1: #0c100e;
+    --surface-2: rgba(255, 255, 255, 0.035);
+    --surface-overlay: #111814;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-hover: rgba(16, 185, 129, 0.38);
+    --shadow-card: 0 6px 24px -4px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    --shadow-card-hover: 0 14px 36px -6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(16, 185, 129, 0.12);
   }
 
   @media (prefers-contrast: more) {
     :root {
       --border: rgba(148, 163, 184, 0.45);
-      --border-hover: rgba(148, 163, 184, 0.70);
+      --border-hover: rgba(16, 185, 129, 0.75);
     }
   }
 
@@ -78,16 +78,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background-color: #0b0b0a;
+  background-color: #070908;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #242422;
+  background-color: #1f2924;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #383835;
+  background-color: #2e3d36;
 }
 
 @keyframes fade-up {
@@ -141,16 +141,21 @@
   }
 }
 
-/* Shared, quiet surfaces. Keyboard/touch state never relies on motion. */
+/* Obsidian & Emerald atmospheric hero and spotlight surfaces */
 .discovery-hero {
-  background-image: none;
+  background-image: radial-gradient(
+    ellipse 80% 55% at 50% -10%,
+    rgba(16, 185, 129, 0.14),
+    transparent 70%
+  );
 }
 .deal-spotlight {
   isolation: isolate;
   background-color: var(--surface-1);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 100%);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 100%);
   border-color: var(--border);
   box-shadow: var(--shadow-card);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 .deal-spotlight::before {
   content: '';
@@ -159,17 +164,19 @@
   inset: -1px;
   border: 1px solid transparent;
   border-radius: inherit;
+  transition: border-color 0.2s ease;
 }
 .deal-spotlight:focus-within::before {
   border-color: #10b981;
 }
 @media (hover: hover) and (pointer: fine) {
   .deal-spotlight:hover {
+    background-color: #101613;
     border-color: var(--border-hover);
     box-shadow: var(--shadow-card-hover);
   }
   .deal-spotlight:hover::before {
-    border-color: #383835;
+    border-color: rgba(16, 185, 129, 0.35);
   }
 }
 
@@ -239,10 +246,10 @@ bdi {
 
 @media (max-width: 639px) {
   .deal-detail-content {
-    padding-bottom: calc(var(--amnabd-mobile-actions-height) + 1rem);
+    padding-bottom: calc(var(--amnabd-mobile-actions-height, 7rem) + 1rem);
   }
   #root footer {
-    padding-bottom: calc(var(--amnabd-mobile-actions-height) + 1rem);
+    padding-bottom: calc(var(--amnabd-mobile-actions-height, 7rem) + 1rem);
   }
 }
 
@@ -268,9 +275,9 @@ a[class*='border'] {
 
 @layer utilities {
   .bg-surface-raised {
-    background-color: var(--surface-1, #12242a);
+    background-color: var(--surface-1, #0c100e);
   }
   .bg-surface-overlay {
-    background-color: var(--surface-overlay, #162e36);
+    background-color: var(--surface-overlay, #111814);
   }
 }
