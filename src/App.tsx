@@ -70,6 +70,11 @@ function AppInner() {
   // A01: `pathname` + `search` are the only source of truth. The legacy hash
   // was migrated once in main.tsx, before this component ever mounted.
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.pathname));
+  // FIND-05: the query string is reactive state, not a memo dependency on the
+  // outer `window.location` (eslint flags that as an unnecessary dependency).
+  // applyLocation() is the single funnel for location changes, so it keeps
+  // this in step with the route.
+  const [locationSearch, setLocationSearch] = useState(() => window.location.search);
   const [comparisonSelection, setComparisonSelection] = useState<string[]>(() =>
     parseComparisonSlugs(window.location.search)
   );
@@ -134,6 +139,7 @@ function AppInner() {
     const next = parseHash(window.location.pathname);
     routeRef.current = next;
     setRoute(next);
+    setLocationSearch(window.location.search);
     lastAppliedPath.current = window.location.pathname;
     lastAppliedSearch.current = window.location.search.replace(/^\?/, '');
     lastAppliedHash.current = window.location.hash;
@@ -349,8 +355,8 @@ function AppInner() {
     return map;
   }, [deals]);
   const comparisonSlugs = useMemo(
-    () => (route.name === 'compare' ? parseComparisonSlugs(window.location.search) : []),
-    [route.name]
+    () => (route.name === 'compare' ? parseComparisonSlugs(locationSearch) : []),
+    [route.name, locationSearch]
   );
   const omitted =
     (offers.status === 'ready' ? offers.data?.omitted ?? 0 : 0) +
