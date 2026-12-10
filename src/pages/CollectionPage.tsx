@@ -109,7 +109,7 @@ export default function CollectionPage({
                 onClick={() => onNavigateCollection(agg.slug)}
                 className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${focusRing} ${
                   isActive
-                    ? 'border border-line-hover bg-surface-overlay text-white font-semibold'
+                    ? 'border border-line-hover bg-surface-overlay text-ink font-semibold'
                     : 'border border-line bg-surface-raised text-stone-300 hover:border-line-hover hover:text-stone-100'
                 }`}
               >
@@ -210,7 +210,7 @@ export default function CollectionPage({
                   href={step.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-stone-200 underline underline-offset-4 hover:text-white ${focusRing}`}
+                  className={`mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-stone-200 underline underline-offset-4 hover:text-ink ${focusRing}`}
                 >
                   <bdi>{step.sourceLabel[lang]}</bdi>
                   <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />

@@ -39,7 +39,8 @@ test('social image wording does not claim that every offer is verified', () => {
   assert.equal(png.readUInt32BE(16), 1200, 'OG image width');
   assert.equal(png.readUInt32BE(20), 630, 'OG image height');
 });
-test('safe-area viewport and dark theme are explicit', () => {
+test('safe-area viewport and light theme are explicit', () => {
   assert.match(html, /viewport-fit=cover/);
-  assert.match(html, /name="theme-color" content="#020617"/);
+  assert.match(html, /name="theme-color" content="#f4f6f4"/);
+  assert.match(html, /name="color-scheme" content="light"/);
 });

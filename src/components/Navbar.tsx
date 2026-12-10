@@ -110,7 +110,7 @@ const focusRing =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const baseLink = `flex min-h-11 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${focusRing}`;
 const idleLink = 'text-stone-300 hover:bg-surface-raised hover:text-stone-100';
-const activeLink = 'bg-surface-raised text-white border border-line font-semibold';
+const activeLink = 'bg-surface-raised text-ink border border-line font-semibold';
 
 function CountBadge({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null;

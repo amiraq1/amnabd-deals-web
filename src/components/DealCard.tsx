@@ -187,7 +187,7 @@ function DealCard({
           <a
             href={href}
             onClick={handleOpen}
-            className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-control border border-line-card bg-surface-card-inner px-3 py-2 text-sm font-semibold text-stone-100 transition-[colors,transform] duration-150 active:scale-[0.98] after:absolute after:inset-0 after:rounded-card hover:border-emerald-500/50 hover:bg-surface-overlay hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-control border border-line-card bg-surface-card-inner px-3 py-2 text-sm font-semibold text-stone-100 transition-[colors,transform] duration-150 active:scale-[0.98] after:absolute after:inset-0 after:rounded-card hover:border-emerald-500/50 hover:bg-surface-overlay hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <span>{isAr ? 'تفاصيل العرض' : 'View details'}</span>
             <span className="sr-only">: {displayName}</span>
@@ -199,7 +199,7 @@ function DealCard({
               href={officialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative z-10 inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line-card bg-surface-card-inner px-3 text-xs font-medium text-stone-300 transition-colors hover:border-line-card-hover hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="relative z-10 inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line-card bg-surface-card-inner px-3 text-xs font-medium text-stone-300 transition-colors hover:border-line-card-hover hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               <span>{isAr ? 'المصدر' : 'Source'}</span>
               <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 text-stone-400" />

@@ -24,7 +24,7 @@ function renderCell(cell: ComparisonCell) {
               href={source.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex max-w-full items-start gap-1.5 text-stone-200 underline decoration-stone-500 underline-offset-2 hover:text-white"
+              className="inline-flex max-w-full items-start gap-1.5 text-stone-200 underline decoration-stone-500 underline-offset-2 hover:text-ink"
             >
               <span className="min-w-0 [overflow-wrap:anywhere]">{source.title}</span>
               <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />

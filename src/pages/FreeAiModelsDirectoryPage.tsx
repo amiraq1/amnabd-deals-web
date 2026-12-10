@@ -83,7 +83,7 @@ function sourceLink(url: string, label: string) {
       href={safeHref}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone-200 underline decoration-stone-500 underline-offset-4 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-stone-200 underline decoration-stone-500 underline-offset-4 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
     >
       {label}<ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" />
     </a>
@@ -497,9 +497,9 @@ export default function FreeAiModelsDirectoryPage() {
           <div className="mt-4 border-t border-line-subtle pt-4">
             <h3 className="mb-2 text-sm font-semibold text-stone-300">{text.categories}</h3>
             <div className="flex flex-wrap gap-2">
-              <button type="button" aria-pressed={categoryFilter === 'all'} onClick={() => setCategoryFilter('all')} className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-colors ${categoryFilter === 'all' ? 'border-line-hover bg-surface-overlay text-white font-semibold' : 'border-line bg-surface text-stone-300 hover:border-line-hover hover:text-stone-100'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand`}>{text.all} · {modelCount}</button>
+              <button type="button" aria-pressed={categoryFilter === 'all'} onClick={() => setCategoryFilter('all')} className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-colors ${categoryFilter === 'all' ? 'border-line-hover bg-surface-overlay text-ink font-semibold' : 'border-line bg-surface text-stone-300 hover:border-line-hover hover:text-stone-100'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand`}>{text.all} · {modelCount}</button>
               {categoryButtons.map((category) => (
-                <button type="button" key={category.id} aria-pressed={categoryFilter === category.id} onClick={() => setCategoryFilter(category.id)} className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-colors ${categoryFilter === category.id ? 'border-line-hover bg-surface-overlay text-white font-semibold' : 'border-line bg-surface text-stone-300 hover:border-line-hover hover:text-stone-100'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand`}>
+                <button type="button" key={category.id} aria-pressed={categoryFilter === category.id} onClick={() => setCategoryFilter(category.id)} className={`min-h-10 rounded-lg border px-3 text-xs font-medium transition-colors ${categoryFilter === category.id ? 'border-line-hover bg-surface-overlay text-ink font-semibold' : 'border-line bg-surface text-stone-300 hover:border-line-hover hover:text-stone-100'} focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand`}>
                   {category.label} · {category.count}
                 </button>
               ))}
@@ -552,7 +552,7 @@ export default function FreeAiModelsDirectoryPage() {
 
       <div className="mt-6 flex flex-col gap-2 text-sm text-stone-400 sm:flex-row sm:items-center sm:justify-between">
         <p>{text.sourceNote}</p>
-        <a href="/free-api-keys-directory" className="inline-flex min-h-11 items-center font-semibold text-stone-200 underline underline-offset-4 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">{text.apiLink}</a>
+        <a href="/free-api-keys-directory" className="inline-flex min-h-11 items-center font-semibold text-stone-200 underline underline-offset-4 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">{text.apiLink}</a>
       </div>
     </main>
   );

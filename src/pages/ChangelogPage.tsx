@@ -132,7 +132,7 @@ export default function ChangelogPage({
                 onClick={() => setActiveTab(tab.value)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${focusRing} ${
                   isSelected
-                    ? 'border-line-hover bg-surface-overlay text-white font-semibold'
+                    ? 'border-line-hover bg-surface-overlay text-ink font-semibold'
                     : 'border-line bg-surface text-stone-300 hover:border-line-hover hover:text-stone-100'
                 }`}
               >
