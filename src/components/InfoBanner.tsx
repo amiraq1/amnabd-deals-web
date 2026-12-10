@@ -37,7 +37,7 @@ export default function InfoBanner({ kind, text, sourceUrl, textClassName = '' }
           href={validSourceUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-stone-200 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-stone-200 underline underline-offset-4 transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
         >
           {lang === 'ar' ? 'المصدر' : 'Source'}
           <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />

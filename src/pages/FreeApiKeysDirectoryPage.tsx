@@ -88,7 +88,7 @@ function EntryDetails({ entry, lang }: { entry: FreeApiKeyEntry; lang: 'ar' | 'e
               href={officialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex max-w-full items-center gap-1 text-stone-200 underline decoration-stone-500 underline-offset-2 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+              className="inline-flex max-w-full items-center gap-1 text-stone-200 underline decoration-stone-500 underline-offset-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
             >
               <bdi dir="ltr">{officialUrl}</bdi>
               <ExternalLink className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />

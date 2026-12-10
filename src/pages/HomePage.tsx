@@ -763,7 +763,7 @@ export default function HomePage({
   const categoryButtonBase =
     'inline-flex items-center gap-1.5 min-h-11 shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors tabular-nums';
   const categoryIdle =
-    'border border-line bg-surface-raised text-stone-300 hover:border-line-hover hover:text-white';
+    'border border-line bg-surface-raised text-stone-300 hover:border-line-hover hover:text-ink';
   const categoryActive =
     'border border-line bg-surface-overlay text-stone-100 font-semibold';
 
@@ -782,7 +782,7 @@ export default function HomePage({
                 <Share2 className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-sm font-bold text-white sm:text-base">
+                <h2 className="text-sm font-bold text-ink sm:text-base">
                   {lang === 'ar'
                     ? `قائمة عروض مختارة تم مشاركتها معك (${sharedListSlugs.length} ${
                         sharedListSlugs.length === 1
@@ -915,7 +915,7 @@ export default function HomePage({
       <section className="animate-fade-up">
         <div className="discovery-hero relative grid gap-6 overflow-hidden rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:gap-10">
           <div className="relative min-w-0">
-            <h1 className="font-heading text-2xl font-extrabold leading-tight text-white sm:text-3xl">
+            <h1 className="font-heading text-2xl font-extrabold leading-tight text-ink sm:text-3xl">
               {pick({
                 ar:
                   overview.title ??
@@ -966,7 +966,7 @@ export default function HomePage({
                     target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
                   }
                 }}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface-overlay px-5 py-2.5 text-sm font-semibold text-stone-100 transition-colors hover:border-line-hover hover:bg-surface-overlay hover:text-white"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface-overlay px-5 py-2.5 text-sm font-semibold text-stone-100 transition-colors hover:border-line-hover hover:bg-surface-overlay hover:text-ink"
               >
                 <span className="tabular-nums">{ctaButtonLabel}</span>
                 <ArrowDown className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
@@ -1007,7 +1007,7 @@ export default function HomePage({
                         className={`min-h-11 rounded-full border px-3 py-1.5 text-xs sm:text-sm font-medium transition-[colors,transform] duration-150 active:scale-[0.95] tabular-nums ${
                           isSelected
                             ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300 font-semibold'
-                            : 'border-line bg-surface-raised text-stone-300 hover:border-line-hover hover:text-white'
+                            : 'border-line bg-surface-raised text-stone-300 hover:border-line-hover hover:text-ink'
                         }`}
                       >
                         <span>{uc.label}</span>
@@ -1020,7 +1020,7 @@ export default function HomePage({
             )}
           </div>
           <div className="relative min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4">
-            <h2 className="px-1 text-sm font-semibold text-white">
+            <h2 className="px-1 text-sm font-semibold text-ink">
               {lang === 'ar' ? 'ابدأ بما يناسبك' : 'Find your starting point'}
             </h2>
             <p className="mb-3 mt-1 hidden px-1 text-xs leading-relaxed text-stone-400 sm:block">
@@ -1151,7 +1151,7 @@ export default function HomePage({
             type="button"
             onClick={handleCopySearchLink}
             disabled={copyStatus === 'copying'}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface-raised px-3 py-2.5 text-sm font-medium text-stone-300 transition-colors hover:border-line-hover hover:text-white sm:px-4"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface-raised px-3 py-2.5 text-sm font-medium text-stone-300 transition-colors hover:border-line-hover hover:text-ink sm:px-4"
             title={
               lang === 'ar'
                 ? 'نسخ رابط البحث المفلتر'
@@ -1328,7 +1328,7 @@ export default function HomePage({
               <button
                 type="button"
                 onClick={handleResetAll}
-                className="ms-auto text-xs font-semibold text-stone-400 underline-offset-4 transition-colors hover:text-white hover:underline"
+                className="ms-auto text-xs font-semibold text-stone-400 underline-offset-4 transition-colors hover:text-ink hover:underline"
               >
                 {lang === 'ar' ? 'مسح كل الفلاتر' : 'Clear all filters'}
               </button>
@@ -1532,7 +1532,7 @@ export default function HomePage({
                   aria-label={
                     lang === 'ar' ? 'العروض الأحدث السابقة' : 'Previous newest deals'
                   }
-                  className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface-raised text-stone-300 transition-colors hover:border-line-hover hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface-raised text-stone-300 transition-colors hover:border-line-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   {dir === 'rtl' ? (
                     <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -1547,7 +1547,7 @@ export default function HomePage({
                   aria-label={
                     lang === 'ar' ? 'العروض الأحدث التالية' : 'Next newest deals'
                   }
-                  className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface-raised text-stone-300 transition-colors hover:border-line-hover hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  className="flex h-11 w-11 items-center justify-center rounded-control border border-line bg-surface-raised text-stone-300 transition-colors hover:border-line-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   {dir === 'rtl' ? (
                     <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -1707,7 +1707,7 @@ export default function HomePage({
                     <button
                       type="button"
                       onClick={handleResetAll}
-                      className="rounded-control border border-line bg-surface-overlay px-4 py-2 text-xs sm:text-sm font-medium text-stone-300 transition-colors hover:border-line-hover hover:text-white"
+                      className="rounded-control border border-line bg-surface-overlay px-4 py-2 text-xs sm:text-sm font-medium text-stone-300 transition-colors hover:border-line-hover hover:text-ink"
                     >
                       {lang === 'ar'
                         ? 'إزالة جميع الفلاتر'
@@ -1803,7 +1803,7 @@ export default function HomePage({
       {/* 5. Distinction & Methodology Section */}
       {config && overview.distinction_title && (
         <section className="mt-14 rounded-2xl border border-line bg-surface-raised shadow-card p-6 sm:p-8">
-          <h2 className="font-heading text-xl font-bold text-white">
+          <h2 className="font-heading text-xl font-bold text-ink">
             {pick({
               ar: overview.distinction_title ?? '',
               en: config.overview.en.distinction_title ?? '',

@@ -4,20 +4,20 @@
 
 @layer base {
   :root {
-    --bg: #070908;
-    --surface-1: #0c100e;
-    --surface-2: rgba(255, 255, 255, 0.035);
-    --surface-overlay: #111814;
-    --border: rgba(255, 255, 255, 0.10);
-    --border-hover: rgba(16, 185, 129, 0.38);
-    --shadow-card: 0 6px 24px -4px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    --shadow-card-hover: 0 14px 36px -6px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(16, 185, 129, 0.12);
+    --bg: #f4f6f4;
+    --surface-1: #ffffff;
+    --surface-2: #e9efe9;
+    --surface-overlay: #ffffff;
+    --border: rgba(19, 35, 29, 0.10);
+    --border-hover: rgba(27, 77, 62, 0.38);
+    --shadow-card: 0 2px 6px rgba(19, 35, 29, 0.04), 0 10px 26px rgba(19, 35, 29, 0.06);
+    --shadow-card-hover: 0 12px 28px rgba(27, 77, 62, 0.32), 0 0 0 1px rgba(27, 77, 62, 0.20);
   }
 
   @media (prefers-contrast: more) {
     :root {
-      --border: rgba(148, 163, 184, 0.45);
-      --border-hover: rgba(16, 185, 129, 0.75);
+      --border: rgba(19, 35, 29, 0.45);
+      --border-hover: rgba(27, 77, 62, 0.75);
     }
   }
 
@@ -78,16 +78,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background-color: #070908;
+  background-color: #f4f6f4;
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #1f2924;
+  background-color: #c6d6cd;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #2e3d36;
+  background-color: #9db8a9;
 }
 
 @keyframes fade-up {
@@ -119,7 +119,7 @@
   background-image: linear-gradient(
     90deg,
     transparent,
-    rgba(245, 245, 244, 0.04),
+    rgba(19, 35, 29, 0.06),
     transparent
   );
   background-size: 500px 100%;
@@ -141,18 +141,18 @@
   }
 }
 
-/* Obsidian & Emerald atmospheric hero and spotlight surfaces */
+/* Matcha atmospheric hero and spotlight surfaces */
 .discovery-hero {
   background-image: radial-gradient(
     ellipse 80% 55% at 50% -10%,
-    rgba(16, 185, 129, 0.14),
+    rgba(27, 77, 62, 0.12),
     transparent 70%
   );
 }
 .deal-spotlight {
   isolation: isolate;
   background-color: var(--surface-1);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 100%);
+  background-image: linear-gradient(180deg, rgba(19, 35, 29, 0.02) 0%, rgba(19, 35, 29, 0) 100%);
   border-color: var(--border);
   box-shadow: var(--shadow-card);
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
@@ -167,16 +167,16 @@
   transition: border-color 0.2s ease;
 }
 .deal-spotlight:focus-within::before {
-  border-color: #10b981;
+  border-color: #1b4d3e;
 }
 @media (hover: hover) and (pointer: fine) {
   .deal-spotlight:hover {
-    background-color: #101613;
+    background-color: #eef5f1;
     border-color: var(--border-hover);
     box-shadow: var(--shadow-card-hover);
   }
   .deal-spotlight:hover::before {
-    border-color: rgba(16, 185, 129, 0.35);
+    border-color: rgba(27, 77, 62, 0.35);
   }
 }
 
@@ -202,18 +202,21 @@
 .category-badge {
   @apply text-ink-secondary;
 }
+/* Category badges are bare text on the card (not chips): on the light theme
+   they must use the dark identity line colors, not the pale inks that were
+   readable only on the old dark page. */
 .category-cloud {
-  @apply text-identity-1-ink;
+  @apply text-identity-1-line;
 }
 .category-code,
 .category-ai {
-  @apply text-identity-0-ink;
+  @apply text-identity-0-line;
 }
 .category-design {
-  @apply text-identity-2-ink;
+  @apply text-identity-2-line;
 }
 .category-education {
-  @apply text-identity-3-ink;
+  @apply text-identity-3-line;
 }
 
 /* Keep long literal values within their own direction and layout boundary. */
@@ -275,9 +278,9 @@ a[class*='border'] {
 
 @layer utilities {
   .bg-surface-raised {
-    background-color: var(--surface-1, #0c100e);
+    background-color: var(--surface-1, #ffffff);
   }
   .bg-surface-overlay {
-    background-color: var(--surface-overlay, #111814);
+    background-color: var(--surface-overlay, #ffffff);
   }
 }
