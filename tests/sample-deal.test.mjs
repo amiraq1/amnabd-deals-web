@@ -37,7 +37,7 @@ test('REC-04: the template carries no invented price or benefit amount', () => {
 test('REC-04: eligibility fails closed in the template', () => {
   assert.equal(deal.eligibility.open_to_all, 'unknown');
   assert.equal(deal.eligibility.card_required, 'unknown');
-  assert.equal(deal.eligibility.student_status, 'unknown');
+  assert.equal('student_status' in deal.eligibility, false);
 });
 
 test('REC-04: the template uses vocabulary the UI can render', () => {

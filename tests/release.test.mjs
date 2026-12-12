@@ -20,7 +20,6 @@ const rich = (changes = {}) => ({
   card_required: 'not_required',
   phone_required: 'unknown',
   applicant_type: 'any',
-  student_status: 'not_required',
   open_to_all: 'yes',
   ...changes,
 });
@@ -52,12 +51,13 @@ test('AMN-003 labels agree with filtering and validation', () => {
       }),
     },
   ]).values[0];
-  assert.equal(parsed.eligibility.student_status, 'required');
+  // Legacy rows may still carry the removed field; validation ignores it.
+  assert.equal('student_status' in parsed.eligibility, false);
   assert.equal(parsed.eligibility.card_required, 'not_required');
   assert.equal(parsed.eligibility.phone_required, 'required');
   assert.equal(requirementLabel('no', 'en'), 'Not Required');
   assert.equal(requirementLabel('yes', 'ar'), 'مطلوب');
-  assert.equal(matchesEligibility(parsed.eligibility, 'student', 'not_required'), true);
+  assert.equal(matchesEligibility(parsed.eligibility, 'all', 'not_required'), true);
   assert.equal(applicantType('individual'), 'individual');
   assert.equal(applicantType('private-program'), 'unknown');
   assert.equal(truthState('required'), 'unknown');
@@ -73,8 +73,6 @@ for (const restriction of [
   { applicant_type: 'startup' },
   { applicant_type: 'individual' },
   { applicant_type: 'unknown' },
-  { student_status: 'required' },
-  { student_status: 'unknown' },
   { new_account: 'required' },
   { new_account: 'unknown' },
   { countries: { status: 'unknown', values: [] } },

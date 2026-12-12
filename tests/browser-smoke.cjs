@@ -239,7 +239,6 @@ const config = {
       conditions: { ar: 'شروط عامة مثبتة', en: 'Established general eligibility' },
       applicant_type: 'any',
       open_to_all: 'yes',
-      student_status: 'not_required',
       new_account: 'not_required',
       card_required: 'not_required',
       phone_required: 'unknown',
@@ -253,13 +252,15 @@ const config = {
         deals: [
           offer('Open proof'),
           offer('Student only', {
-            student_status: 'yes',
             applicant_type: 'student',
             card_required: 'no',
           }),
-          offer('Startup only', { applicant_type: 'startup' }),
-          offer('Unknown', { open_to_all: 'unknown' }),
-          offer('Restricted region', { countries: { status: 'listed', values: ['IQ'] } }),
+          offer('Startup only', { applicant_type: 'startup', card_required: 'required' }),
+          offer('Unknown', { open_to_all: 'unknown', card_required: 'required' }),
+          offer('Restricted region', {
+            countries: { status: 'listed', values: ['IQ'] },
+            card_required: 'required',
+          }),
         ],
       },
       async (p) => {
@@ -267,16 +268,16 @@ const config = {
         await p.locator('#applicant-select').selectOption('any');
         assert.equal(await p.locator('article').count(), 1);
         assert.match(await p.locator('article').innerText(), /Open proof/);
-        await p.locator('#applicant-select').selectOption('student');
+        await p.locator('#applicant-select').selectOption('all');
         await p.locator('#card-select').selectOption('not_required');
-        assert.equal(await p.locator('article').count(), 1);
-        assert.match(await p.locator('article').innerText(), /Student only/);
+        assert.equal(await p.locator('article').count(), 2);
+        assert.match(await p.locator('main').innerText(), /Student only/);
         await p.getByRole('button', { name: 'مسح الكل', exact: true }).click();
         assert.equal(await p.locator('article').count(), 5);
       }
     );
     await run(
-      'AMN-001 absence of student requirement is not universal eligibility',
+      'AMN-001 absence of an open_to_all assertion is not universal eligibility',
       { deals: [row({ eligibility: eligibility({ open_to_all: undefined }) })] },
       async (p) => {
         await p.getByRole('button', { name: 'تصفية', exact: true }).click();
@@ -286,15 +287,14 @@ const config = {
       }
     );
     await run(
-      'AMN-003 detail preserves not-required student and no-card facts',
+      'AMN-003 detail preserves the not-required no-card fact',
       {
-        deals: [row({ eligibility: eligibility({ student_status: 'no', card_required: 'no' }) })],
+        deals: [row({ eligibility: eligibility({ card_required: 'no' }) })],
         path: '/deal/offer',
       },
       async (p) => {
         const fact = (label) =>
           p.locator('dt').filter({ hasText: label }).locator('..').locator('dd');
-        assert.equal(await fact('حالة الطالب').innerText(), 'غير مطلوب');
         assert.equal(await fact('بطاقة ائتمان').innerText(), 'غير مطلوب');
       }
     );

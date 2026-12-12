@@ -71,13 +71,13 @@ CHROMIUM_PATH=/path/to/chromium node tests/browser-smoke.cjs
 
 ### نموذج الأهلية المحافظ
 
-- حقول المتطلبات (`student_status`, `card_required`, `new_account`, `phone_required`)
+- حقول المتطلبات (`card_required`, `new_account`, `phone_required`)
   تُطبّع إلى required/not_required/unknown؛ yes/no قيم قديمة مرادفة وليست حقائق مختلفة.
 - applicant_type نموذج مستقل: any/student/startup/organization/individual/multiple/unknown.
   individual لا تعني any، والقيم غير المعروفة لا تُرقّى إلى أهلية عامة.
 - فلتر «مفتوحة للجميع» يتطلب **تأكيد مراجعة صريحاً** `eligibility.open_to_all: "yes"`
   داخل JSON الموجود (ليس عموداً أو migration جديداً). لا يضيف التطبيق هذا الإثبات إلى الإنتاج.
-- ويتطلب أيضاً applicant_type=any، وعدم اشتراط طالب أو حساب جديد، وحالة بلد
+- ويتطلب أيضاً applicant_type=any، وعدم اشتراط حساب جديد، وحالة بلد
   worldwide/global/all/unrestricted مع قائمة قيود بلدان فارغة. التعارض أو المجهول يُستبعد.
 - يجب ألا يضيف المسؤول التأكيد إلا بعد مراجعة مصدر يثبت نطاق الأهلية والقيود.
   لا يُستنتج من النص أو غياب شرط الطالب، ولا من مجرد وجود رابط رسمي.
@@ -217,7 +217,7 @@ CHROMIUM_PATH=/path/to/chromium node tests/browser-smoke.cjs
 | q | إزالة محارف التحكم، trim وقصّ إلى 120 محرف Unicode؛ الافتراضي فارغ |
 | category | مفتاح موجود في البيانات؛ الغياب يعني كل الفئات، أما `category=all` فهي فئة فعلية |
 | uncategorized | `1` فقط يعني غير مصنّف؛ غيره تشخيص خطأ |
-| applicant | all / student / any؛ غير الصالح يعود إلى all |
+| applicant | all / any؛ غير الصالح (ومنها قيمة student القديمة) يعود إلى all |
 | card | all / not_required؛ غير الصالح يعود إلى all |
 | sort | default / reviewed / deadline؛ غير الصالح يعود إلى default |
 

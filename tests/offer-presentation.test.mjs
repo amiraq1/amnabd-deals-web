@@ -91,14 +91,13 @@ test('universal eligibility reuses exactly the existing conservative predicate',
   const e = {
     applicant_type: 'any',
     open_to_all: 'yes',
-    student_status: 'not_required',
     new_account: 'not_required',
     countries: { status: 'worldwide', values: [] },
   };
   assert.equal(eligibilitySummary({ eligibility: e }, 'en'), 'Open to all');
   for (const patch of [
     { open_to_all: 'unknown' },
-    { student_status: 'unknown' },
+    { applicant_type: 'unknown' },
     { new_account: 'required' },
     { countries: { status: 'worldwide', values: ['X'] } },
   ])

@@ -70,9 +70,9 @@ test('URL canonical normalized roundtrip, Unicode limit, stable order and invali
   assert.equal(Array.from(parseFilterState('q=' + '🧪'.repeat(130), keys).q).length, 120);
   assert.equal(
     serializeFilterState(
-      parseFilterState('sort=deadline&card=not_required&applicant=student&category=cloud&q=x', keys)
+      parseFilterState('sort=deadline&card=not_required&applicant=any&category=cloud&q=x', keys)
     ),
-    'q=x&category=cloud&applicant=student&card=not_required&sort=deadline'
+    'q=x&category=cloud&applicant=any&card=not_required&sort=deadline'
   );
 });
 for (const hash of ['#/?q=50%', '#?q=50%'])

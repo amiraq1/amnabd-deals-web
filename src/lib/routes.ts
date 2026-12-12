@@ -42,7 +42,7 @@ export function parseHash(raw: unknown): Route {
     if (first === 'free-api-keys-directory') return { name: 'apiDirectory' };
     if (first === 'free-ai-models-directory') return { name: 'aiModelsDirectory' };
     if (first === 'sms-suppliers-directory') return { name: 'smsSuppliersDirectory' };
-    if (['for-students', 'no-credit-card', 'coding', 'ending-soon'].includes(first)) {
+    if (['no-credit-card', 'coding', 'ending-soon'].includes(first)) {
       return { name: 'collection', collectionKey: first };
     }
   }

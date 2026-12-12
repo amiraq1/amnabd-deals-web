@@ -17,10 +17,9 @@ const {
   generateSitemapXml,
 } = await import(pathToFileURL(join(process.cwd(), 'scripts/generate-static-seo.mjs')));
 
-test('AGGREGATIONS defines all 4 primary curated collections', () => {
-  assert.equal(AGGREGATION_KEYS.length, 4);
+test('AGGREGATIONS defines all 3 primary curated collections', () => {
+  assert.equal(AGGREGATION_KEYS.length, 3);
   assert.deepEqual(AGGREGATION_KEYS, [
-    'for-students',
     'no-credit-card',
     'coding',
     'ending-soon',
@@ -37,65 +36,24 @@ test('AGGREGATIONS defines all 4 primary curated collections', () => {
   }
 });
 
-test('the student page distinguishes GitHub email, enrollment proof, activation, and API credit', () => {
-  const students = AGGREGATIONS['for-students'];
-  const guide = students.studentVerificationGuide;
-  assert.ok(guide);
-  assert.equal(guide.steps.length, 3);
-  assert.match(guide.steps[0].body.en, /If the application asks/);
-  assert.match(guide.steps[1].body.en, /proof of current student status/);
-  assert.match(guide.steps[2].body.en, /Verification and activation are separate/);
-  assert.match(guide.steps[0].body.ar, /إذا طلب/);
-  assert.match(guide.steps[1].body.ar, /إثبات الحالة الدراسية الحالية/);
-  assert.match(guide.steps[2].body.ar, /خطوتان منفصلتان/);
-  assert.match(guide.creditNote.ar, /رصيد API/);
-  assert.match(guide.creditNote.en, /API credit/);
-  assert.doesNotMatch(guide.creditNote.en, /\$|\bUSD\b|\b\d+\b/);
-  for (const url of [...guide.steps.map((step) => step.sourceUrl), guide.packTermsUrl]) {
-    assert.equal(new URL(url).hostname, 'docs.github.com');
-  }
-  for (const step of guide.steps) {
-    assert.ok(step.title.ar && step.title.en);
-    assert.ok(step.body.ar && step.body.en);
-    assert.ok(step.sourceLabel.ar && step.sourceLabel.en);
-  }
-  assert.equal(AGGREGATIONS.coding.studentVerificationGuide, undefined);
-  assert.equal(AGGREGATIONS['no-credit-card'].studentVerificationGuide, undefined);
-});
-
-test('student collection copy states per-provider requirements and stays aligned with static SEO', () => {
-  const students = AGGREGATIONS['for-students'];
-  assert.match(students.descriptionAr, /تختلف متطلبات البريد الأكاديمي وإثبات القيد والتفعيل/);
-  assert.match(students.descriptionEn, /requirements vary by provider/);
-  assert.doesNotMatch(students.descriptionAr, /عبر البريد الأكاديمي أو بطاقة الطالب/);
-
-  const staticStudents = STATIC_AGGREGATIONS.find((item) => item.slug === 'for-students');
-  assert.ok(staticStudents);
-  assert.equal(staticStudents.description, students.metaDescriptionAr);
-  assert.equal(
-    buildAggregationSeo(staticStudents, [], 'https://amnabd.com').canonicalUrl,
-    'https://amnabd.com/for-students'
-  );
-});
-
 test('aggregation filters accurately match qualifying deals', () => {
   const studentDeal = {
     id: '1',
     slug: 'student-deal',
-    eligibility: { student_status: 'required', card_required: 'required' },
+    eligibility: { card_required: 'required' },
     status: 'active',
   };
   const freeNoCardDeal = {
     id: '2',
     slug: 'no-card-deal',
-    eligibility: { student_status: 'not_required', card_required: 'not_required' },
+    eligibility: { card_required: 'not_required' },
     status: 'active',
   };
   const codingDeal = {
     id: '3',
     slug: 'coding-deal',
     use_cases: ['برمجة', 'وكلاء ذكاء اصطناعي'],
-    eligibility: { student_status: 'not_required', card_required: 'required' },
+    eligibility: { card_required: 'required' },
     status: 'active',
   };
   const tomorrow = new Date();
@@ -106,9 +64,6 @@ test('aggregation filters accurately match qualifying deals', () => {
     status: 'ending_soon',
     ends_at: tomorrow.toISOString().slice(0, 10),
   };
-
-  assert.equal(AGGREGATIONS['for-students'].filter(studentDeal), true);
-  assert.equal(AGGREGATIONS['for-students'].filter(freeNoCardDeal), false);
 
   assert.equal(AGGREGATIONS['no-credit-card'].filter(freeNoCardDeal), true);
   assert.equal(AGGREGATIONS['no-credit-card'].filter(studentDeal), false);
@@ -121,10 +76,8 @@ test('aggregation filters accurately match qualifying deals', () => {
 });
 
 test('routes.ts supports collection routes cleanly and via legacy hash', () => {
-  assert.deepEqual(parseLocationRoute('/for-students'), {
-    name: 'collection',
-    collectionKey: 'for-students',
-  });
+  // The students collection was removed; its old URL falls through to not-found.
+  assert.deepEqual(parseLocationRoute('/for-students'), { name: 'notfound' });
   assert.deepEqual(parseLocationRoute('/no-credit-card'), {
     name: 'collection',
     collectionKey: 'no-credit-card',
@@ -141,7 +94,7 @@ test('routes.ts supports collection routes cleanly and via legacy hash', () => {
   // Legacy hash routes migrate to their path form once, at boot.
   assert.equal(
     migrateLegacyHashLocation({ pathname: '/', search: '', hash: '#/for-students' }),
-    '/for-students'
+    '/404'
   );
   assert.equal(
     migrateLegacyHashLocation({ pathname: '/', search: '', hash: '#/coding' }),
@@ -150,12 +103,12 @@ test('routes.ts supports collection routes cleanly and via legacy hash', () => {
 
   // routePath and routeHash
   assert.equal(
-    routePath({ name: 'collection', collectionKey: 'for-students' }),
-    '/for-students'
+    routePath({ name: 'collection', collectionKey: 'no-credit-card' }),
+    '/no-credit-card'
   );
   assert.equal(
-    routeHash({ name: 'collection', collectionKey: 'for-students' }),
-    '#/for-students'
+    routeHash({ name: 'collection', collectionKey: 'no-credit-card' }),
+    '#/no-credit-card'
   );
 });
 
@@ -168,8 +121,8 @@ test('buildAggregationSeo generates structured ItemList schema and canonical URL
 
   const seo = buildAggregationSeo(sampleAgg, sampleDeals, 'https://amnabd.com');
 
-  assert.equal(seo.canonicalUrl, 'https://amnabd.com/for-students');
-  assert.ok(seo.title.includes('للطلاب'));
+  assert.equal(seo.canonicalUrl, 'https://amnabd.com/no-credit-card');
+  assert.ok(seo.title.includes('بدون بطاقة'));
   assert.equal(seo.jsonLd['@type'], 'ItemList');
   assert.equal(seo.jsonLd.numberOfItems, 2);
   assert.equal(seo.jsonLd.itemListElement.length, 2);
@@ -180,7 +133,6 @@ test('buildAggregationSeo generates structured ItemList schema and canonical URL
 test('generateSitemapXml lists only collections that contain a deal', () => {
   // C-01: an empty collection page would advertise deals that do not exist.
   const empty = generateSitemapXml([], 'https://amnabd.com');
-  assert.equal(empty.includes('<loc>https://amnabd.com/for-students</loc>'), false);
   assert.equal(empty.includes('<loc>https://amnabd.com/no-credit-card</loc>'), false);
   assert.equal(empty.includes('<loc>https://amnabd.com/coding</loc>'), false);
   assert.equal(empty.includes('<loc>https://amnabd.com/ending-soon</loc>'), false);
@@ -192,19 +144,20 @@ test('generateSitemapXml lists only collections that contain a deal', () => {
         id: '1',
         slug: 'figma',
         status: 'active',
-        eligibility: { student_status: 'required', card_required: 'required' },
+        eligibility: { card_required: 'not_required' },
       },
       {
         id: '2',
         slug: 'zed',
         status: 'ending_soon',
-        eligibility: { student_status: 'required', card_required: 'required' },
+        eligibility: { card_required: 'not_required' },
       },
     ],
     'https://amnabd.com'
   );
-  assert.ok(populated.includes('<loc>https://amnabd.com/for-students</loc>'));
+  assert.ok(populated.includes('<loc>https://amnabd.com/no-credit-card</loc>'));
+  assert.equal(populated.includes('for-students'), false);
   assert.ok(populated.includes('<loc>https://amnabd.com/ending-soon</loc>'));
   assert.ok(populated.includes('<priority>0.9</priority>'));
-  assert.equal(populated.includes('<loc>https://amnabd.com/no-credit-card</loc>'), false);
+
 });

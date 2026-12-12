@@ -21,7 +21,8 @@ export const DEFAULT_FILTER_STATE: Readonly<FilterState> = Object.freeze({
   endingSoon: false,
   useCases: [],
 });
-const APPLICANTS = new Set<ApplicantFilter>(['all', 'student', 'any']);
+// Legacy links may carry applicant=student; it is no longer a filter and is ignored.
+const APPLICANTS = new Set<ApplicantFilter>(['all', 'any']);
 const CARDS = new Set<CardFilter>(['all', 'not_required']);
 const COUNTRY_STATUSES = new Set<CountryAvailabilityFilter>([
   'all',

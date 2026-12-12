@@ -2,12 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  GraduationCap,
   CreditCard,
   Code2,
   Clock,
   Inbox,
-  ExternalLink,
 } from 'lucide-react';
 import type { Deal } from '@/types';
 import { useLanguage } from '@/context/language';
@@ -24,8 +22,7 @@ interface CollectionPageProps {
   onBackToHome: () => void;
 }
 
-const COLLECTION_ICONS: Record<string, typeof GraduationCap> = {
-  'for-students': GraduationCap,
+const COLLECTION_ICONS: Record<string, typeof CreditCard> = {
   'no-credit-card': CreditCard,
   coding: Code2,
   'ending-soon': Clock,
@@ -168,73 +165,6 @@ export default function CollectionPage({
           </div>
         </div>
       </header>
-
-      {collectionKey === 'for-students' && config.studentVerificationGuide && (
-        <section
-          aria-labelledby="student-verification-heading"
-          className="mt-6 rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-6"
-        >
-          <div className="max-w-3xl">
-            <h2
-              id="student-verification-heading"
-              className="font-heading text-lg font-bold text-stone-100 sm:text-xl"
-            >
-              {config.studentVerificationGuide.heading[lang]}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-stone-300">
-              {config.studentVerificationGuide.intro[lang]}
-            </p>
-          </div>
-
-          <ol className="mt-5 grid gap-3 md:grid-cols-3">
-            {config.studentVerificationGuide.steps.map((step, index) => (
-              <li
-                key={step.title.en}
-                className="flex flex-col rounded-lg border border-line bg-surface p-4"
-              >
-                <div className="flex items-start gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface-raised text-xs font-bold tabular-nums text-stone-200"
-                  >
-                    {index + 1}
-                  </span>
-                  <h3 className="pt-0.5 text-sm font-semibold text-stone-100">
-                    {step.title[lang]}
-                  </h3>
-                </div>
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-stone-300">
-                  {step.body[lang]}
-                </p>
-                <a
-                  href={step.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-stone-200 underline underline-offset-4 hover:text-ink ${focusRing}`}
-                >
-                  <bdi>{step.sourceLabel[lang]}</bdi>
-                  <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ol>
-
-          <aside className="mt-4 rounded-lg border border-line bg-surface p-4">
-            <p className="text-sm leading-relaxed text-stone-300">
-              {config.studentVerificationGuide.creditNote[lang]}
-            </p>
-            <a
-              href={config.studentVerificationGuide.packTermsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200 ${focusRing}`}
-            >
-              <bdi>{config.studentVerificationGuide.packTermsLabel[lang]}</bdi>
-              <ExternalLink className="h-3.5 w-3.5 rtl:-scale-x-100" aria-hidden="true" />
-            </a>
-          </aside>
-        </section>
-      )}
 
       {/* 3. Deals Grid */}
       <section className="mt-8">

@@ -25,7 +25,6 @@ function deal(slug, overrides = {}) {
       },
     ],
     eligibility: {
-      student_status: 'required',
       card_required: 'not_required',
       new_account: 'unknown',
       phone_required: 'not_required',
@@ -45,13 +44,12 @@ const valueFor = (rows, key, index) => rows.find((row) => row.key === key).value
 test('comparison rows expose all recorded fields in both languages', () => {
   const rows = buildComparisonRows([deal('a'), deal('b')], 'ar');
   assert.deepEqual(rows.map((row) => row.key), [
-    'benefit', 'price', 'expiry', 'student', 'card', 'new-account', 'phone', 'countries', 'duration', 'source',
+    'benefit', 'price', 'expiry', 'card', 'new-account', 'phone', 'countries', 'duration', 'source',
   ]);
   assert.deepEqual(rows.map((row) => row.label.ar), [
     'المنفعة الأساسية المسجلة',
     'السعر المسجل ودورة الفوترة',
     'موعد انتهاء العرض المسجل',
-    'اشتراط صفة الطالب',
     'اشتراط بطاقة ائتمان',
     'اشتراط حساب جديد',
     'اشتراط رقم هاتف',
@@ -64,7 +62,6 @@ test('comparison rows expose all recorded fields in both languages', () => {
     'Recorded primary benefit',
     'Recorded price and billing period',
     'Recorded offer end date',
-    'Student requirement',
     'Credit-card requirement',
     'New-account requirement',
     'Phone requirement',
@@ -72,7 +69,7 @@ test('comparison rows expose all recorded fields in both languages', () => {
     'Recorded duration',
     'Official source',
   ]);
-  assert.equal(valueFor(rows, 'student', 0).text, 'مطلوب');
+  assert.equal(valueFor(rows, 'card', 0).text, 'غير مطلوب');
   assert.equal(valueFor(english, 'card', 0).text, 'Not required');
   assert.equal(valueFor(rows, 'countries', 0).text, 'قائمة مسجلة: IQ');
   assert.equal(valueFor(english, 'countries', 0).text, 'Listed: IQ');
@@ -84,7 +81,6 @@ test('missing and review-marked fields stay explicitly unknown in Arabic and Eng
   const empty = deal('empty', {
     benefits: [],
     eligibility: {
-      student_status: 'unknown',
       card_required: 'unknown',
       new_account: 'unknown',
       phone_required: 'unknown',
@@ -93,19 +89,18 @@ test('missing and review-marked fields stay explicitly unknown in Arabic and Eng
     official_sources: [],
   });
   const marked = deal('marked', {
-    review: { unknown_fields: ['eligibility.student_status', 'eligibility.countries.values', 'benefits.0.duration', 'official_sources'] },
+    review: { unknown_fields: ['eligibility.countries.values', 'benefits.0.duration', 'official_sources'] },
   });
   const ar = buildComparisonRows([empty, marked], 'ar');
   const en = buildComparisonRows([empty, marked], 'en');
   for (const row of ar) {
     assert.equal(row.values[0].text, 'غير معلوم', row.key);
-    if (['student', 'countries', 'duration', 'source'].includes(row.key))
+    if (['countries', 'duration', 'source'].includes(row.key))
       assert.equal(row.values[1].text, 'غير معلوم', row.key);
   }
-  for (const key of ['student', 'card', 'new-account', 'phone', 'countries', 'duration', 'source']) {
+  for (const key of ['card', 'new-account', 'phone', 'countries', 'duration', 'source']) {
     assert.equal(valueFor(en, key, 0).text, 'Unknown', key);
   }
-  assert.equal(valueFor(en, 'student', 1).text, 'Unknown');
   assert.equal(valueFor(en, 'countries', 1).text, 'Unknown');
   assert.equal(valueFor(en, 'duration', 1).text, 'Unknown');
   assert.equal(valueFor(en, 'source', 1).text, 'Unknown');
@@ -114,7 +109,7 @@ test('missing and review-marked fields stay explicitly unknown in Arabic and Eng
 test('country scope and unusual duration states are not inferred', () => {
   const contradictoryCountry = deal('odd-country', {
     eligibility: {
-      student_status: 'not_required', card_required: 'unknown', new_account: 'unknown', phone_required: 'unknown',
+      card_required: 'unknown', new_account: 'unknown', phone_required: 'unknown',
       countries: { status: 'worldwide', values: ['IQ'] },
     },
   });

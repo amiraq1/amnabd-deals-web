@@ -35,7 +35,6 @@ const publishedFields = Object.freeze([
   'eligibility.countries.values',
   'eligibility.new_account',
   'eligibility.phone_required',
-  'eligibility.student_status',
   'exact language count',
   'fixed_term',
   'generic_new_user_offer',

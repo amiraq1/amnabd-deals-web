@@ -28,7 +28,6 @@ const FIELD_LABELS: ReadonlyArray<{ key: string; label: Localized }> = [
   { key: 'benefit', label: { ar: 'المنفعة الأساسية المسجلة', en: 'Recorded primary benefit' } },
   { key: 'price', label: { ar: 'السعر المسجل ودورة الفوترة', en: 'Recorded price and billing period' } },
   { key: 'expiry', label: { ar: 'موعد انتهاء العرض المسجل', en: 'Recorded offer end date' } },
-  { key: 'student', label: { ar: 'اشتراط صفة الطالب', en: 'Student requirement' } },
   { key: 'card', label: { ar: 'اشتراط بطاقة ائتمان', en: 'Credit-card requirement' } },
   { key: 'new-account', label: { ar: 'اشتراط حساب جديد', en: 'New-account requirement' } },
   { key: 'phone', label: { ar: 'اشتراط رقم هاتف', en: 'Phone requirement' } },
@@ -175,13 +174,6 @@ function fact(deal: Deal, key: string, lang: Lang): ComparisonCell {
       return priceFact(deal, lang);
     case 'expiry':
       return expiryFact(deal, lang);
-    case 'student':
-      return requirementFact(
-        deal,
-        deal.eligibility?.student_status,
-        ['eligibility.student_status', 'student_status', 'student status', 'student eligibility'],
-        lang
-      );
     case 'card':
       return requirementFact(
         deal,

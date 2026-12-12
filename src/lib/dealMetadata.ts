@@ -135,9 +135,6 @@ export function getDealKeyCondition(deal: Deal, lang: 'ar' | 'en' = 'ar'): strin
   if (deal.eligibility?.card_required === 'required') {
     return lang === 'ar' ? 'تتطلب بطاقة ائتمان' : 'Credit card required';
   }
-  if (deal.eligibility?.student_status === 'required') {
-    return lang === 'ar' ? 'للطلاب والجامعيين' : 'Students only';
-  }
   if (deal.eligibility?.new_account === 'required') {
     return lang === 'ar' ? 'للحسابات الجديدة' : 'New accounts';
   }
