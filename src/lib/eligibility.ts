@@ -38,20 +38,19 @@ export function applicantType(value: unknown): ApplicantType {
 }
 
 // open_to_all is an explicit, evidence-backed reviewer assertion in eligibility
-// JSON. Legacy records default to unknown: absence of a student requirement is
+// JSON. Legacy records default to unknown: absence of a restriction is
 // NOT evidence of universal eligibility. Contradictory/unknown restrictions fail closed.
 export function isOpenToAll(eligibility: Eligibility): boolean {
   return (
     truthState(eligibility.open_to_all) === 'yes' &&
     applicantType(eligibility.applicant_type) === 'any' &&
-    requirementState(eligibility.student_status) === 'not_required' &&
     requirementState(eligibility.new_account) === 'not_required' &&
     ['worldwide', 'global', 'all', 'unrestricted'].includes(eligibility.countries.status) &&
     eligibility.countries.values.length === 0
   );
 }
 
-export type ApplicantFilter = 'all' | 'student' | 'any';
+export type ApplicantFilter = 'all' | 'any';
 export type CardFilter = 'all' | 'not_required';
 
 export function matchesEligibility(
@@ -59,8 +58,6 @@ export function matchesEligibility(
   applicant: ApplicantFilter,
   card: CardFilter
 ): boolean {
-  if (applicant === 'student' && requirementState(eligibility.student_status) !== 'required')
-    return false;
   if (applicant === 'any' && !isOpenToAll(eligibility)) return false;
   return card !== 'not_required' || requirementState(eligibility.card_required) === 'not_required';
 }

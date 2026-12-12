@@ -44,8 +44,8 @@ export const DEAL_CLAIMS = [
   },
   {
     phrases: ['مخصص للطلاب', 'for students', 'students only'],
-    allowed: (facts) => facts.studentsOnly,
-    needs: 'student_status=required',
+    allowed: (facts) => facts.applicantType === 'student',
+    needs: 'applicant_type=student',
   },
   {
     phrases: ['بدون بطاقة', 'no credit card', 'no card required'],
@@ -89,7 +89,7 @@ export const SITE_CLAIMS = [
   },
   {
     phrases: ['مخصص للطلاب', 'for students', 'students only'],
-    every: (facts) => facts.studentsOnly,
+    every: (facts) => facts.applicantType === 'student',
     needs: 'كل عرض منشور مخصص للطلاب',
   },
   {

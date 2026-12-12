@@ -240,7 +240,7 @@ const rows = [
       }
     );
     await run(
-      'saved-only AND category search applicant card and sort',
+      'saved-only AND category search card and sort',
       { raw: '["alpha","beta","gamma","gone"]' },
       async (p) => {
         await saved(p).click();
@@ -248,7 +248,6 @@ const rows = [
         await p.getByRole('button', { name: 'Cloud (2)', exact: true }).click();
         await count(p, 2);
         await p.getByRole('button', { name: 'Filters', exact: true }).click();
-        await p.locator('#applicant-select').selectOption('student');
         await p.locator('#card-select').selectOption('not_required');
         await count(p, 1);
         await p.getByRole('searchbox').fill('acoustic');

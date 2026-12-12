@@ -33,7 +33,6 @@ test('buildDealSeo produces valid metadata, canonical URL, and JSON-LD schema', 
     status: 'ending_soon',
     ends_at: '2026-10-31T23:59:59Z',
     eligibility: {
-      student_status: 'required',
       card_required: 'not_required',
     },
     pricing: {
@@ -52,7 +51,7 @@ test('buildDealSeo produces valid metadata, canonical URL, and JSON-LD schema', 
   assert.match(seo.title, /Cursor/);
   assert.match(seo.title, /\(\$100 رصيد\)/);
   assert.match(seo.description, /محرر برمجة ذكي/);
-  assert.match(seo.description, /مخصص للطلاب/);
+  assert.doesNotMatch(seo.description, /مخصص للطلاب/);
   assert.match(seo.description, /بدون بطاقة ائتمانية/);
 
   // Check JSON-LD

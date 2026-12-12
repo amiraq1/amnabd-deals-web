@@ -258,7 +258,7 @@ function parseDeal(input: unknown, ctx: Context): Deal | null {
       applicant_type: applicantType(get(eligibility, 'applicant_type')),
       open_to_all: truthState(get(eligibility, 'open_to_all')),
       phone_required: requirementState(get(eligibility, 'phone_required')),
-      student_status: requirementState(get(eligibility, 'student_status')),
+      // Only named fields are read; legacy eligibility keys in stored rows are ignored.
     },
     pricing: {
       currency: requiredText(get(pricing, 'currency')),

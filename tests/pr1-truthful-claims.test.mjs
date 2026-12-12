@@ -125,7 +125,7 @@ test('C-01: a bare catalog item yields no eligibility, trust, price or availabil
   const facts = dealFacts({ slug: 'docker', name: 'Docker' });
   assert.equal(facts.openToAll, false);
   assert.equal(facts.verified, false);
-  assert.equal(facts.studentsOnly, false);
+  assert.equal(facts.applicantType, 'unknown');
   assert.equal(facts.noCard, false);
   assert.equal(facts.price, null);
   assert.equal(facts.availability, null);
@@ -169,7 +169,6 @@ test('C-01: an explicit open_to_all record still earns the "open to all" fact', 
     eligibility: {
       open_to_all: 'yes',
       applicant_type: 'any',
-      student_status: 'not_required',
       new_account: 'not_required',
       countries: { status: 'worldwide', values: [] },
     },
@@ -182,7 +181,6 @@ test('C-01: an explicit open_to_all record still earns the "open to all" fact', 
     eligibility: {
       open_to_all: 'yes',
       applicant_type: 'any',
-      student_status: 'not_required',
       new_account: 'not_required',
       countries: { status: 'worldwide', values: ['US'] },
     },
@@ -206,7 +204,6 @@ test('C-01: the OG card does not assert eligibility or verification it cannot pr
     eligibility: {
       open_to_all: 'yes',
       applicant_type: 'any',
-      student_status: 'not_required',
       new_account: 'not_required',
       countries: { status: 'worldwide', values: [] },
     },
@@ -216,15 +213,17 @@ test('C-01: the OG card does not assert eligibility or verification it cannot pr
   assert.doesNotMatch(proven, /راجع الشروط/);
 });
 
-test('C-01: a card with a proven restriction states it instead of "check the terms"', () => {
-  const students = staticSeo.buildDealOgSvg({
+test('C-01: a card with a proven no-card fact states it without claiming open eligibility', () => {
+  const noCard = staticSeo.buildDealOgSvg({
     slug: 'kiro-students',
     name: 'Kiro',
-    eligibility: { student_status: 'required' },
+    eligibility: { card_required: 'not_required' },
   });
-  assert.match(students, /مخصص للطلاب/);
-  assert.doesNotMatch(students, /راجع الشروط/);
-  assert.doesNotMatch(students, /متاح للجميع/);
+  assert.match(noCard, /بدون بطاقة بنكية/);
+  assert.doesNotMatch(noCard, /مخصص للطلاب/);
+  assert.doesNotMatch(noCard, /متاح للجميع/);
+  // Open eligibility is still unproven, so the terms pointer stays.
+  assert.match(noCard, /راجع الشروط/);
 });
 
 // --- C-01: the catalog adapter -------------------------------------------
@@ -251,12 +250,12 @@ test('C-01: empty collections are not advertised in the sitemap', () => {
   assert.doesNotMatch(empty, /\/ending-soon/);
   assert.match(empty, /<loc>https:\/\/amnabd\.com\/changelog<\/loc>/);
 
-  const withStudent = generateSitemapXml(
-    [{ slug: 'figma', status: 'active', eligibility: { student_status: 'required' } }],
+  const withNoCard = generateSitemapXml(
+    [{ slug: 'figma', status: 'active', eligibility: { card_required: 'not_required' } }],
     'https://amnabd.com'
   );
-  assert.match(withStudent, /<loc>https:\/\/amnabd\.com\/for-students<\/loc>/);
-  assert.doesNotMatch(withStudent, /\/no-credit-card/);
+  assert.match(withNoCard, /<loc>https:\/\/amnabd\.com\/no-credit-card<\/loc>/);
+  assert.doesNotMatch(withNoCard, /\/for-students/);
 });
 
 // --- L-09: one implementation, two callers --------------------------------

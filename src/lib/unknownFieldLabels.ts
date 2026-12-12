@@ -41,7 +41,6 @@ const FIELD_LABELS: Readonly<Record<string, Readonly<Localized>>> = Object.freez
   'eligibility.countries.values': { ar: 'قائمة البلدان المؤهلة', en: 'Eligible-country list' },
   'eligibility.new_account': { ar: 'اشتراط حساب جديد', en: 'New-account requirement' },
   'eligibility.phone_required': { ar: 'اشتراط رقم هاتف', en: 'Phone-number requirement' },
-  'eligibility.student_status': { ar: 'اشتراط صفة الطالب', en: 'Student-status requirement' },
   'exact language count': { ar: 'العدد الدقيق للغات', en: 'Exact number of languages' },
   fixed_term: { ar: 'المدة الثابتة للعرض', en: 'Fixed offer term' },
   generic_new_user_offer: { ar: 'العرض العام للمستخدمين الجدد', en: 'Generic new-user offer' },

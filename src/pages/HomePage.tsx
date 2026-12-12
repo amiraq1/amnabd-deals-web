@@ -10,7 +10,6 @@ import {
   Bookmark,
   Layers,
   Clock,
-  GraduationCap,
   CreditCard,
   ArrowUpLeft,
   ArrowUpRight,
@@ -308,7 +307,7 @@ export default function HomePage({
         category?: string | null;
         uncategorized?: boolean;
         useCases?: string[];
-        applicant?: 'all' | 'student' | 'any';
+        applicant?: 'all' | 'any';
         card?: 'all' | 'not_required';
         country?: string;
         countryStatus?: FilterState['countryStatus'];
@@ -433,22 +432,6 @@ export default function HomePage({
   const quickFilterOptions = useMemo(
     () => [
       {
-        key: 'student' as const,
-        label: lang === 'ar' ? 'أنا طالب' : 'Students',
-        count: activeDeals.filter(
-          (d) => d.eligibility?.student_status === 'required',
-        ).length,
-        isActive: filterState.applicant === 'student',
-        onToggle: () =>
-          onFilterChange(
-            {
-              applicant:
-                filterState.applicant === 'student' ? 'all' : 'student',
-            },
-            'push',
-          ),
-      },
-      {
         key: 'noCard' as const,
         label: lang === 'ar' ? 'بدون بطاقة' : 'No card required',
         count: activeDeals.filter(
@@ -476,7 +459,6 @@ export default function HomePage({
     ],
     [
       activeDeals,
-      filterState.applicant,
       filterState.card,
       endingSoon,
       lang,
@@ -560,19 +542,6 @@ export default function HomePage({
           label: lang === 'ar' ? 'ينتهي قريبًا' : 'Ending soon',
           count,
           clear: () => onFilterChange({ endingSoon: false }, 'push'),
-        });
-      }
-    }
-
-    if (filterState.applicant === 'student') {
-      const count = deals.filter((d) =>
-        matchesAllCriteria(d, { applicant: 'all' }),
-      ).length;
-      if (count > 0) {
-        candidates.push({
-          label: lang === 'ar' ? 'أنا طالب' : 'Students only',
-          count,
-          clear: () => onFilterChange({ applicant: 'all' }, 'push'),
         });
       }
     }
@@ -666,7 +635,6 @@ export default function HomePage({
     sorted.length,
     deals,
     endingSoon,
-    filterState.applicant,
     filterState.card,
     filterState.country,
     filterState.countryStatus,
@@ -1036,12 +1004,7 @@ export default function HomePage({
               {quickFilterOptions.map((qf) => {
                 // Hide the urgency shortcut; retain the existing filter/state implementation untouched.
                 if (qf.key === 'endingSoon') return null;
-                const Icon =
-                  qf.key === 'student'
-                    ? GraduationCap
-                    : qf.key === 'noCard'
-                      ? CreditCard
-                      : Clock;
+                const Icon = qf.key === 'noCard' ? CreditCard : Clock;
                 const Arrow = lang === 'ar' ? ArrowUpLeft : ArrowUpRight;
                 return (
                   <button
@@ -1212,7 +1175,7 @@ export default function HomePage({
                 onChange={(e) =>
                   onFilterChange(
                     {
-                      applicant: e.target.value as 'all' | 'student' | 'any',
+                      applicant: e.target.value as 'all' | 'any',
                     },
                     'push',
                   )
@@ -1220,9 +1183,6 @@ export default function HomePage({
                 className="rounded-lg border border-line bg-surface-overlay px-3 py-1.5 text-sm font-medium text-stone-200 outline-none transition-colors focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30"
               >
                 <option value="all">{lang === 'ar' ? 'الكل' : 'All'}</option>
-                <option value="student">
-                  {lang === 'ar' ? 'للطلاب' : 'Students'}
-                </option>
                 <option value="any">
                   {lang === 'ar'
                     ? 'متاح للجميع (مثبت)'

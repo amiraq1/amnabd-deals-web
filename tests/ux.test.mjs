@@ -271,7 +271,7 @@ test('UX Phase 2: URL FilterState parse -> serialize -> parse is idempotent and 
     ...DEFAULT_FILTER_STATE,
     q: 'gpt-4 developer',
     category: 'cloud',
-    applicant: 'student',
+    applicant: 'any',
     card: 'not_required',
     sort: 'deadline',
   };

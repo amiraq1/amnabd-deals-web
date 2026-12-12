@@ -332,13 +332,12 @@ export function buildDealOgSvg(deal, facts = dealFacts(deal)) {
   const titleLines = wrapLines(name, 30).slice(0, 2).map(escapeHtml);
 
   const tags = [];
-  if (facts.studentsOnly) tags.push('مخصص للطلاب');
   if (facts.noCard) tags.push('بدون بطاقة بنكية');
   if (facts.openToAll) tags.push('متاح للجميع');
   // Eligibility is never assumed. When the record does not prove open access,
   // the card sends the reader to the terms instead of implying everyone
   // qualifies — the C-01 failure was exactly this assumption.
-  if (!facts.openToAll && !facts.studentsOnly) tags.push('الأهلية: راجع الشروط');
+  if (!facts.openToAll) tags.push('الأهلية: راجع الشروط');
 
   const verifiedText = facts.verified
     ? `تمت مراجعة السجل${facts.reviewedOn ? ` · آخر مراجعة ${facts.reviewedOn}` : ''}`
@@ -530,7 +529,6 @@ export function generateRssFeedXml(deals, baseUrl = DEFAULT_SITE_URL, referenceN
           explicitText(deal.description_ar) ||
           explicitText(deal.description_en) ||
           title,
-        deal.eligibility?.student_status === 'required' ? '• مخصص للطلاب' : '',
         deal.eligibility?.card_required === 'not_required' ? '• بدون بطاقة بنكية' : '',
         deal.ends_at ? `• ينتهي في: ${deal.ends_at}` : '',
       ].filter(Boolean);

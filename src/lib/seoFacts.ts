@@ -9,7 +9,7 @@
 // Rule: a claim is emitted only when the source record carries the explicit
 // field that proves it. Absence of evidence is never turned into a fact —
 // this is why every reader below fails closed to `false` / `null`.
-import type { Deal, DealStatus, Eligibility } from '@/types';
+import type { ApplicantType, Deal, DealStatus, Eligibility } from '@/types';
 import { AGGREGATIONS, type AggregationConfig } from './aggregations.js';
 import { applicantType, isOpenToAll, requirementState, truthState } from './eligibility.js';
 import { reviewDateLabel } from './format.js';
@@ -80,7 +80,7 @@ export interface DealFacts {
   readonly verified: boolean;
   readonly reviewedOn: string | null;
   readonly openToAll: boolean;
-  readonly studentsOnly: boolean;
+  readonly applicantType: ApplicantType;
   readonly noCard: boolean;
   readonly price: { readonly value: number; readonly currency: string } | null;
 }
@@ -108,7 +108,6 @@ export function dealFacts(input: unknown, referenceNow: Date = new Date()): Deal
     applicant_type: applicantType(rawEligibility?.applicant_type),
     open_to_all: truthState(rawEligibility?.open_to_all),
     phone_required: requirementState(rawEligibility?.phone_required),
-    student_status: requirementState(rawEligibility?.student_status),
   };
 
   const status = readStatus(row?.status);
@@ -140,7 +139,7 @@ export function dealFacts(input: unknown, referenceNow: Date = new Date()): Deal
     verified: isVerifiedReview(review),
     reviewedOn,
     openToAll: isOpenToAll(eligibility),
-    studentsOnly: eligibility.student_status === 'required',
+    applicantType: eligibility.applicant_type,
     noCard: eligibility.card_required === 'not_required',
     price,
   };
@@ -186,7 +185,6 @@ export function buildDealSeo(input: unknown, baseUrl = DEFAULT_SITE_URL, referen
     displayName;
 
   const notes: string[] = [];
-  if (facts.studentsOnly) notes.push('مخصص للطلاب.');
   if (facts.noCard) notes.push('بدون بطاقة ائتمانية.');
   if (facts.verified) notes.push('تمت مراجعة السجل.');
   const description = notes.length > 0 ? `${summary} ${notes.join(' ')}` : summary;

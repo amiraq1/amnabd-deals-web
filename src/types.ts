@@ -13,7 +13,7 @@ export type SortOption =
   | 'deadline'
   | 'ending_soon'
   | 'highest_value';
-export type ApplicantFilter = 'all' | 'student' | 'any';
+export type ApplicantFilter = 'all' | 'any';
 export type CardFilter = 'all' | 'not_required';
 export type CountryAvailabilityFilter = 'all' | 'supported' | 'unknown' | 'excluded';
 
@@ -74,7 +74,6 @@ export interface Eligibility {
   applicant_type: ApplicantType;
   open_to_all?: TruthState;
   phone_required: RequirementState;
-  student_status: RequirementState;
 }
 
 export interface Pricing {

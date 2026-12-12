@@ -406,10 +406,6 @@ export default function DealDetailPage({
               </h3>
               <dl className="mt-4 space-y-2.5 text-sm">
                 <FactRow
-                  label={lang === 'ar' ? 'حالة الطالب' : 'Student status'}
-                  value={requirementLabel(e.student_status, lang)}
-                />
-                <FactRow
                   label={lang === 'ar' ? 'حساب جديد' : 'New account'}
                   value={requirementLabel(e.new_account, lang)}
                 />

@@ -330,7 +330,6 @@ test('AUD-011: supported claim passes when facts match (facts.openToAll is true)
           open_to_all: 'yes',
           applicant_type: 'any',
           card_required: 'not_required',
-          student_status: 'not_required',
           new_account: 'not_required',
           countries: { status: 'worldwide', values: [] },
         },
@@ -351,7 +350,7 @@ test('AUD-011: supported claim passes when facts match (facts.openToAll is true)
   );
 });
 
-test('AUD-011: supported claims (studentsOnly, noCard, verified) pass when facts match', () => {
+test('AUD-011: supported claims (applicantType student, noCard, verified) pass when facts match', () => {
   const customRoot = mkdtempSync(join(tmpdir(), 'amnabd-root-'));
   mkdirSync(join(customRoot, 'public'), { recursive: true });
   writeFileSync(
@@ -362,7 +361,7 @@ test('AUD-011: supported claims (studentsOnly, noCard, verified) pass when facts
         name: 'Verified Student Deal',
         summary: 'A verified student deal',
         eligibility: {
-          student_status: 'required',
+          applicant_type: 'student',
           card_required: 'not_required',
         },
         review: {

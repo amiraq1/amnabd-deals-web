@@ -53,14 +53,6 @@ export default function Footer() {
             <ul className="mt-3 space-y-1 text-sm">
               <li>
                 <a
-                  href={localizedPath('/for-students')}
-                  className="inline-flex min-h-11 items-center text-stone-400 transition-colors hover:text-stone-100"
-                >
-                  {lang === 'ar' ? 'للطلاب' : 'For Students'}
-                </a>
-              </li>
-              <li>
-                <a
                   href={localizedPath('/no-credit-card')}
                   className="inline-flex min-h-11 items-center text-stone-400 transition-colors hover:text-stone-100"
                 >
