@@ -41,10 +41,9 @@ jobs:
       # Proves the public-key guard still rejects private/malformed config.
       # Synthetic fixtures only — no production secrets involved.
       - run: npm run test:build-env
-      # AMN-001: runtime dependencies must stay clean. Dev-tool advisories are
-      # tolerated until the Vite/Tailwind major upgrade lands, but nothing that
-      # ships to a visitor may be flagged.
-      - run: npm audit --omit=dev --audit-level=high
+      # Fail CI on high/critical advisories across both production and dev dependencies.
+      - name: Audit all dependencies
+        run: npm audit --audit-level=high
 
   validate-migrations:
     runs-on: ubuntu-latest
