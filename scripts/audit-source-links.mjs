@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import { pinnedHttpsRequest } from './lib/pinned-https-client.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -65,7 +66,11 @@ export async function auditUrls(urls, { concurrency = 8, minHostIntervalMs = 250
         continue;
       }
       await waitHostSlot(u);
-      const res = await mod.validateExternalRedirectChain(u, { resolveDns: resolveDnsAll });
+      const res = await mod.validateExternalRedirectChain(u, {
+        resolveDns: resolveDnsAll,
+        pinnedTransport: pinnedHttpsRequest,
+        requireDnsPinning: true,
+      });
       cache.set(u, res);
       results.set(u, res);
     }
