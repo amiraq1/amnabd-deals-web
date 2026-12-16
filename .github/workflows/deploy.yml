@@ -84,6 +84,7 @@ jobs:
           DO $$
           DECLARE
             fn record;
+            fn_count integer := 0;
           BEGIN
             FOR fn IN
               SELECT p.proname, p.prosecdef, p.proconfig
@@ -92,6 +93,7 @@ jobs:
               WHERE n.nspname = 'public'
                 AND p.proname IN ('claim_evidence_status', 'claim_is_publishable', 'deal_reports_throttle')
             LOOP
+              fn_count := fn_count + 1;
               IF NOT fn.prosecdef THEN
                 RAISE EXCEPTION 'Function % must be SECURITY DEFINER', fn.proname;
               END IF;
@@ -99,6 +101,9 @@ jobs:
                 RAISE EXCEPTION 'Function % must set search_path=pg_catalog (got: %)', fn.proname, fn.proconfig;
               END IF;
             END LOOP;
+            IF fn_count <> 3 THEN
+              RAISE EXCEPTION 'Expected 3 hardened functions, found %', fn_count;
+            END IF;
             IF NOT has_function_privilege('anon', 'public.claim_evidence_status(uuid)', 'EXECUTE') THEN
               RAISE EXCEPTION 'anon must retain EXECUTE on claim_evidence_status';
             END IF;
