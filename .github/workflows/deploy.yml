@@ -37,17 +37,88 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: npm run test:migrations
       # Proves the public-key guard still rejects private/malformed config.
       # Synthetic fixtures only — no production secrets involved.
       - run: npm run test:build-env
-      # AMN-001: runtime dependencies must stay clean. Dev-tool advisories are
-      # tolerated until the Vite/Tailwind major upgrade lands, but nothing that
-      # ships to a visitor may be flagged.
-      - run: npm audit --omit=dev --audit-level=high
+      # Fail CI on high/critical advisories across both production and dev dependencies.
+      - name: Audit all dependencies
+        run: npm audit --audit-level=high
+
+  validate-migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_only_password
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Apply and verify migrations on isolated PostgreSQL 16
+        env:
+          PGPASSWORD: postgres_ci_only_password
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+          END $$;
+          SQL
+          for f in $(ls -1 supabase/migrations/*.sql | sort); do
+            echo "Applying $f"
+            psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f "$f"
+          done
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            fn record;
+            fn_count integer := 0;
+          BEGIN
+            FOR fn IN
+              SELECT p.proname, p.prosecdef, p.proconfig
+              FROM pg_proc p
+              JOIN pg_namespace n ON n.oid = p.pronamespace
+              WHERE n.nspname = 'public'
+                AND p.proname IN ('claim_evidence_status', 'claim_is_publishable', 'deal_reports_throttle')
+            LOOP
+              fn_count := fn_count + 1;
+              IF NOT fn.prosecdef THEN
+                RAISE EXCEPTION 'Function % must be SECURITY DEFINER', fn.proname;
+              END IF;
+              IF fn.proconfig IS NULL OR NOT ('search_path=pg_catalog' = ANY(fn.proconfig)) THEN
+                RAISE EXCEPTION 'Function % must set search_path=pg_catalog (got: %)', fn.proname, fn.proconfig;
+              END IF;
+            END LOOP;
+            IF fn_count <> 3 THEN
+              RAISE EXCEPTION 'Expected 3 hardened functions, found %', fn_count;
+            END IF;
+            IF NOT has_function_privilege('anon', 'public.claim_evidence_status(uuid)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'anon must retain EXECUTE on claim_evidence_status';
+            END IF;
+            IF NOT has_function_privilege('anon', 'public.claim_is_publishable(uuid)', 'EXECUTE') THEN
+              RAISE EXCEPTION 'anon must retain EXECUTE on claim_is_publishable';
+            END IF;
+            IF has_function_privilege('anon', 'public.deal_reports_throttle()', 'EXECUTE') THEN
+              RAISE EXCEPTION 'anon must not have EXECUTE on deal_reports_throttle';
+            END IF;
+          END $$;
+          SQL
 
   build:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-    needs: verify
+    needs: [verify, validate-migrations]
     # PRs use synthetic fixtures; production build is permitted only on main.
     # Manual dispatches on other refs stop after the secret-free verify job.
     runs-on: ubuntu-latest
