@@ -100,7 +100,13 @@ export function resolveDealOfficialUrl(
   return deal.get_offer?.url ? safeDealUrl(deal.get_offer.url) : null;
 }
 
-export type DealSourceState = 'trusted' | 'missing' | 'blocked';
+export type DealSourceState =
+  | 'trusted'
+  | 'untrusted_domain'
+  | 'blocked'
+  | 'missing'
+  | 'redirect_review'
+  | 'unreachable';
 
 export function hasTrustedOfficialSource(
   deal: Pick<Deal, 'official_sources' | 'get_offer'>
@@ -112,26 +118,46 @@ export function getDealSourceState(
   deal: Pick<Deal, 'official_sources' | 'get_offer'>
 ): DealSourceState {
   if (resolveDealOfficialUrl(deal) !== null) return 'trusted';
+  const urls: string[] = [];
   const sources = Array.isArray(deal.official_sources) ? deal.official_sources : [];
-  const hasRecordedSource = sources.some(
-    (source) => source && typeof source.url === 'string' && source.url.trim().length > 0
+  for (const source of sources) {
+    if (source && typeof source.url === 'string' && source.url.trim().length > 0) {
+      urls.push(source.url.trim());
+    }
+  }
+  if (typeof deal.get_offer?.url === 'string' && deal.get_offer.url.trim().length > 0) {
+    urls.push(deal.get_offer.url.trim());
+  }
+  if (urls.length === 0) return 'missing';
+  const hasUntrustedDomainOnly = urls.some(
+    (u) => classifyUrlSafety(u) === 'valid_but_untrusted'
   );
-  const hasRecordedOffer =
-    typeof deal.get_offer?.url === 'string' && deal.get_offer.url.trim().length > 0;
-  return hasRecordedSource || hasRecordedOffer ? 'blocked' : 'missing';
+  return hasUntrustedDomainOnly ? 'untrusted_domain' : 'blocked';
 }
 
 export function getDealSourceStatusLabel(state: DealSourceState, lang: Lang): string {
   switch (state) {
     case 'trusted':
       return lang === 'ar' ? 'فتح المصدر الرسمي' : 'Open official source';
+    case 'untrusted_domain':
+      return lang === 'ar'
+        ? 'مصدر مسجل لكن نطاقه غير موثوق'
+        : 'Source recorded, but its domain is not in the trusted allowlist';
+    case 'blocked':
+      return lang === 'ar'
+        ? 'مصدر غير صالح أو غير آمن'
+        : 'Source URL is invalid or unsafe';
     case 'missing':
       return lang === 'ar'
         ? 'لم يُسجّل مصدر رسمي لهذا العرض'
         : 'No official source recorded for this deal';
-    case 'blocked':
+    case 'redirect_review':
       return lang === 'ar'
-        ? 'تم حجب الرابط لأنه غير موثوق أو غير آمن'
-        : 'Link blocked because it is untrusted or unsafe';
+        ? 'وجهة التحويل قيد المراجعة'
+        : 'Redirect destination under review';
+    case 'unreachable':
+      return lang === 'ar'
+        ? 'المصدر تعذر التحقق من وصوله'
+        : 'Source reachability could not be verified';
   }
 }

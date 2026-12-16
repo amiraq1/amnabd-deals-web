@@ -149,12 +149,27 @@ for (const url of NEWLY_VERIFIED_URLS) {
   });
 }
 
-test('trustedDomains rejects lookalike and suffix spoofing for newly added domains', () => {
+test('trustedDomains rejects lookalike, suffix spoofing, IDN homographs, and multi-tenant auth/umbrella subdomains', () => {
   assert.equal(isTrustedExternalHost('supabase.com.attacker.test'), false);
   assert.equal(isTrustedExternalHost('neon.com.evil.example'), false);
   assert.equal(isTrustedExternalHost('evilsupabase.com'), false);
   assert.equal(isTrustedExternalHost('amazonaws.com'), false);
   assert.equal(isTrustedExternalHost('s3.amazonaws.com'), false);
+  // Multi-tenant & umbrella subdomains must be rejected
+  assert.equal(isTrustedExternalHost('attacker.us.auth0.com'), false);
+  assert.equal(isTrustedExternalHost('attacker.auth0.com'), false);
+  assert.equal(isTrustedExternalHost('attacker.kinde.com'), false);
+  assert.equal(isTrustedExternalHost('unrelated.aws.com'), false);
+  assert.equal(isTrustedExternalHost('community.brave.com'), false);
+  // Exact-host & trailing-dot normalization
+  assert.equal(isTrustedExternalHost('auth0.com.'), true);
+  assert.equal(isTrustedExternalHost('www.kinde.com'), true);
+  assert.equal(isTrustedExternalHost('startups.aws.com'), true);
+  assert.equal(isTrustedExternalHost('api-dashboard.search.brave.com'), true);
+  // IDN / Punycode lookalike
+  assert.equal(isTrustedDealUrl('https://xn--gthub-81a.com/deal'), false);
+  assert.equal(isTrustedDealUrl('https://gіthub.com/deal'), false);
+  assert.equal(isTrustedExternalHost('sub..supabase.com'), false);
 });
 
 // --- 3. Multi-source resolver (all 11 mandatory cases) ----------------------
@@ -273,27 +288,38 @@ test('resolveDealOfficialUrl evaluates all official_sources in order before get_
 });
 
 // --- 4. Source states & bilingual labels ------------------------------------
-test('getDealSourceState distinguishes trusted, missing, and blocked states', () => {
+test('getDealSourceState distinguishes trusted, missing, untrusted_domain, and blocked states', () => {
   const trusted = makeDeal({
     official_sources: [{ url: 'https://supabase.com/pricing', title: 'Pricing', claims: [] }],
   });
   const missing = makeDeal({ official_sources: [], get_offer: { url: '', type: '', label: { ar: '', en: '' } } });
-  const blocked = makeDeal({
+  const untrusted = makeDeal({
     official_sources: [{ url: 'https://untrusted.example/deal', title: 'Untrusted', claims: [] }],
+  });
+  const blocked = makeDeal({
+    official_sources: [{ url: 'http://supabase.com/pricing', title: 'HTTP', claims: [] }],
   });
 
   assert.equal(getDealSourceState(trusted), 'trusted');
   assert.equal(getDealSourceState(missing), 'missing');
+  assert.equal(getDealSourceState(untrusted), 'untrusted_domain');
   assert.equal(getDealSourceState(blocked), 'blocked');
   assert.equal(hasTrustedOfficialSource(trusted), true);
+  assert.equal(hasTrustedOfficialSource(untrusted), false);
   assert.equal(hasTrustedOfficialSource(blocked), false);
 
   assert.equal(getDealSourceStatusLabel('trusted', 'ar'), 'فتح المصدر الرسمي');
   assert.equal(getDealSourceStatusLabel('trusted', 'en'), 'Open official source');
   assert.equal(getDealSourceStatusLabel('missing', 'ar'), 'لم يُسجّل مصدر رسمي لهذا العرض');
   assert.equal(getDealSourceStatusLabel('missing', 'en'), 'No official source recorded for this deal');
-  assert.equal(getDealSourceStatusLabel('blocked', 'ar'), 'تم حجب الرابط لأنه غير موثوق أو غير آمن');
-  assert.equal(getDealSourceStatusLabel('blocked', 'en'), 'Link blocked because it is untrusted or unsafe');
+  assert.equal(getDealSourceStatusLabel('untrusted_domain', 'ar'), 'مصدر مسجل لكن نطاقه غير موثوق');
+  assert.equal(getDealSourceStatusLabel('untrusted_domain', 'en'), 'Source recorded, but its domain is not in the trusted allowlist');
+  assert.equal(getDealSourceStatusLabel('blocked', 'ar'), 'مصدر غير صالح أو غير آمن');
+  assert.equal(getDealSourceStatusLabel('blocked', 'en'), 'Source URL is invalid or unsafe');
+  assert.equal(getDealSourceStatusLabel('redirect_review', 'ar'), 'وجهة التحويل قيد المراجعة');
+  assert.equal(getDealSourceStatusLabel('redirect_review', 'en'), 'Redirect destination under review');
+  assert.equal(getDealSourceStatusLabel('unreachable', 'ar'), 'المصدر تعذر التحقق من وصوله');
+  assert.equal(getDealSourceStatusLabel('unreachable', 'en'), 'Source reachability could not be verified');
 });
 
 // --- 5. Catalog validation & SEO publishability -----------------------------
@@ -440,6 +466,6 @@ test('DealDetailPage distinguishes missing vs blocked sources, keeps untrusted l
     }),
     'en'
   );
-  assert.match(htmlBlockedEn, /Link blocked because it is untrusted or unsafe/);
+  assert.match(htmlBlockedEn, /Source URL is invalid or unsafe/);
   assert.doesNotMatch(htmlBlockedEn, /href="http:\/\/supabase\.com/);
 });

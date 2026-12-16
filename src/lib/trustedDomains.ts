@@ -7,13 +7,20 @@
 // live deals (22 newly verified first-party provider domains added). Re-derive
 // and review this list whenever a deal introduces a new provider domain.
 //
-// Multi-tenant or free-subdomain services are listed as exact hosts instead of
-// registrable domains, so unrelated user content on the same service is not
-// trusted (for example devpost.com is deliberately absent).
+// Multi-tenant, auth-tenant, or umbrella-domain services are listed as exact
+// hosts instead of registrable domains, so unrelated user/tenant content on
+// the same service is not trusted (for example devpost.com, *.auth0.com,
+// *.kinde.com, and *.aws.com are deliberately absent from TRUSTED_DOMAINS).
 const TRUSTED_EXACT_HOSTS = new Set([
+  'api-dashboard.search.brave.com',
+  'auth0.com',
   'forms.gle',
+  'kinde.com',
   'kiroween.devpost.com',
   'nic.eu.org',
+  'startups.aws.com',
+  'www.auth0.com',
+  'www.kinde.com',
 ]);
 
 const TRUSTED_DOMAINS = new Set([
@@ -41,9 +48,7 @@ const TRUSTED_DOMAINS = new Set([
   'appy.ai',
   'articul8.ai',
   'assemblyai.com',
-  'auth0.com',
   'awanllm.com',
-  'aws.com',
   'axari.ai',
   'backblaze.com',
   'base44.com',
@@ -52,7 +57,6 @@ const TRUSTED_DOMAINS = new Set([
   'blitz.cloud',
   'blog.google',
   'bolt.new',
-  'brave.com',
   'brevo.com',
   'bria.ai',
   'brightdata.com',
@@ -154,7 +158,6 @@ const TRUSTED_DOMAINS = new Set([
   'kaiv.ai',
   'keenable.ai',
   'kernel.sh',
-  'kinde.com',
   'kiosapi.id',
   'kiro.dev',
   'knock.app',
@@ -314,6 +317,9 @@ const TRUSTED_DOMAINS = new Set([
  */
 export function isTrustedExternalHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/\.$/, '');
+  if (!host || host.includes('..') || /[^\x20-\x7e]/.test(host) || /\s/.test(host)) {
+    return false;
+  }
   if (TRUSTED_EXACT_HOSTS.has(host)) return true;
 
   let parent = host;

@@ -32,6 +32,7 @@
     "src/lib/favorites.ts",
     "src/lib/favoritesTransfer.ts",
     "src/lib/safeUrl.ts",
+    "src/lib/redirectPolicy.ts",
     "src/lib/trustedDomains.ts",
     "src/lib/countryAvailability.ts",
     "src/lib/dealMetadata.ts",
