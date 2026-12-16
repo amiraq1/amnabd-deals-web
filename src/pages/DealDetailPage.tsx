@@ -21,7 +21,14 @@ import {
   reviewDateLabel,
 } from '@/lib/format';
 import { requirementLabel } from '@/lib/tristate';
-import { safeUrl, safeDealUrl, resolveDealOfficialUrl } from '@/lib/safeUrl';
+import {
+  classifyUrlSafety,
+  getDealSourceState,
+  getDealSourceStatusLabel,
+  resolveDealOfficialUrl,
+  safeDealUrl,
+  safeUrl,
+} from '@/lib/safeUrl';
 import InfoBanner from '@/components/InfoBanner';
 import { getDealDisplayName } from '@/lib/dealMetadata';
 import { primaryBenefit } from '@/lib/offerPresentation';
@@ -74,6 +81,7 @@ export default function DealDetailPage({
   const displayName = getDealDisplayName(deal);
   const description = lang === 'ar' ? deal.description_ar : deal.description_en;
   const offerUrl = resolveDealOfficialUrl(deal);
+  const sourceState = getDealSourceState(deal);
   const firstBenefit = deal.benefits[0];
 
   // Keep the safe-area clearance responsive without writing an inline style.
@@ -195,21 +203,19 @@ export default function DealDetailPage({
                 className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-control bg-brand px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-emerald-400 active:scale-[0.98]"
               >
                 <bdi>
-                  {lang === 'ar'
-                    ? 'فتح العرض الرسمي'
-                    : 'Official Source'}
+                  {getDealSourceStatusLabel('trusted', lang)}
                 </bdi>
                 <ExternalLink className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
               </a>
             )}
             {!offerUrl && (
               <span
+                role="status"
                 aria-disabled="true"
-                className="inline-flex min-h-11 items-center rounded-control border border-line px-4 py-2 text-sm text-ink-muted"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-control border border-line px-4 py-2 text-sm text-ink-muted"
               >
-                {lang === 'ar'
-                  ? 'رابط المصدر غير متاح'
-                  : 'Source link unavailable'}
+                <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
+                {getDealSourceStatusLabel(sourceState, lang)}
               </span>
             )}
 
@@ -494,7 +500,16 @@ export default function DealDetailPage({
                       <ExternalLink className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
                     </a>
                   ) : (
-                    <p className="text-sm text-ink-muted"><bdi>{src.title}</bdi> — {lang === 'ar' ? 'الرابط غير متاح لأنه غير صالح أو غير آمن.' : 'Link unavailable because it is invalid or unsafe.'}</p>
+                    <p className="text-sm text-ink-muted">
+                      <bdi>{src.title}</bdi> —{' '}
+                      {classifyUrlSafety(src.url) === 'valid_but_untrusted'
+                        ? lang === 'ar'
+                          ? 'تم حجب الرابط لأن النطاق غير مدرج ضمن النطاقات الموثوقة.'
+                          : 'Link blocked because the domain is not in the trusted allowlist.'
+                        : lang === 'ar'
+                          ? 'تم حجب الرابط لأنه غير صالح أو غير آمن.'
+                          : 'Link blocked because it is invalid or unsafe.'}
+                    </p>
                   )}
                   {src.context && (
                     <p className="mt-1 text-sm leading-relaxed text-ink-muted">
@@ -657,9 +672,7 @@ export default function DealDetailPage({
                 className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-2 rounded-control bg-brand px-3.5 py-2.5 text-xs font-semibold text-stone-950 transition hover:bg-emerald-400 active:scale-[0.98]"
               >
                 <bdi>
-                  {lang === 'ar'
-                    ? 'فتح العرض الرسمي'
-                    : 'Official Source'}
+                  {getDealSourceStatusLabel('trusted', lang)}
                 </bdi>
                 <ExternalLink
                   className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100"
@@ -668,13 +681,12 @@ export default function DealDetailPage({
               </a>
             ) : (
               <span
+                role="status"
                 aria-disabled="true"
                 className="inline-flex min-h-11 min-w-0 max-w-full items-center gap-1 rounded-control border border-line bg-surface-overlay px-3 py-2 text-xs text-ink-muted"
               >
                 <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0" />
-                {lang === 'ar'
-                  ? 'رابط المصدر غير متاح'
-                  : 'Source link unavailable'}
+                {getDealSourceStatusLabel(sourceState, lang)}
               </span>
             )}
           </div>
