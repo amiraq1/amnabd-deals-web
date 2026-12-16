@@ -5,4 +5,3 @@ alter function public.claim_evidence_status(uuid)
 
 alter function public.claim_is_publishable(uuid)
   set search_path = pg_catalog;
-***
