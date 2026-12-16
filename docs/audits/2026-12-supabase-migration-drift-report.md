@@ -11,7 +11,7 @@
 
 - أظهرت نتائج جرد Phase 4 المبلَّغة وجود **انحراف جوهري (`Drift`)** بين ملفات الهجرة العشر في `supabase/migrations/` وبين سجل `supabase_migrations.schema_migrations` والبنية الفعلية في الإنتاج.
 - يحتوي سجل الإنتاج على **4 إصدارات فقط** (`20261024145234`، `20261101092236`، `20261101092345`، `20261105220423`) لا يطابق أي منها أسماء ملفات المستودع (**Unmapped migration history entries**).
-- طبقة **Claims/Evidence** (`#8` و`#10`) غير موجودة في الإنتاج (`NOT APPLIED — REPORTED`).
+- طبقة **Claims/Evidence** (`#8` و`#10`) غير موجودة في الإنتاج (`NOT APPLIED — VERIFIED` وفق نتائج التحقق من الإنتاج المبلَّغة من المالك بتاريخ `2026-12-16`).
 - جدول `site_config` في الإنتاج يختلف هيكلياً عن تعريف المستودع (`20261017074946`).
 - دالة `public.deal_reports_throttle()` في الإنتاج مبلَّغ عنها بأنها `SECURITY DEFINER` مع `search_path = public, pg_temp` ومنح `EXECUTE` لـ `service_role` ودون فرض `created_at` خادمياً أو القفل العام — وهي **أولوية تحقيق أمني عالية في Phase 5A**، دون الجزم بقابلية الاستغلال قبل قراءة جسم الدالة وصلاحيات `public`.
 - **قرار المالك الملزم (`NO MIGRATION REPAIR AUTHORIZED AT PRESENT`):** لا يُصرَّح بتنفيذ `supabase migration repair` لأي من الهجرات العشر حالياً (بما فيها `20261017171000_add_icon_url_to_deals.sql` رغم ثبوت وجود أثرها في الإنتاج وفق استعلام المالك المباشر بتاريخ `2026-12-16`). لا يُخلط بين الحالة التقنية للأثر وبين الإذن الإداري بتعديل `schema_migrations`.
@@ -157,7 +157,7 @@ WHERE n.nspname = 'public'
 
 ## 10. Claims/Evidence Production Status
 
-- الجداول (`public.deal_claims`, `public.deal_claim_evidence`) والعرض (`public.publishable_claims`) والدوال (`public.claim_evidence_status(uuid)`, `public.claim_is_publishable(uuid)`) **غير موجودة في الإنتاج** (`NOT APPLIED — REPORTED`).
+- الجداول (`public.deal_claims`, `public.deal_claim_evidence`) والعرض (`public.publishable_claims`) والدوال (`public.claim_evidence_status(uuid)`, `public.claim_is_publishable(uuid)`) **غير موجودة في الإنتاج** (`NOT APPLIED — VERIFIED` وفق فحص المالك المبلَّغ بتاريخ `2026-12-16`).
 - التطبيق (`src/lib/loadResources.ts`) لا يستعلم هذه الطبقة (`VERIFIED`).
 - موثَّق بشكل مستقل في [PR #112](https://github.com/amiraq1/amnabd-deals-web/pull/112) (`docs/claims-evidence-status.md`).
 
