@@ -8,14 +8,11 @@ import { resolveDealOfficialUrl } from '@/lib/safeUrl';
 import { getDealDisplayName } from '@/lib/dealMetadata';
 import { primaryBenefit, searchMatchReason } from '@/lib/offerPresentation';
 import { extraBenefitsLabel } from '@/lib/cardFacts';
-import { countryAvailability } from '@/lib/countryAvailability';
 import { routeUrl } from '@/lib/routes';
 import { languageSearchForLocation } from '@/lib/languageStorage';
 import DealIcon from '@/components/DealIcon';
 import FavoriteButton from '@/components/FavoriteButton';
-import EvidenceBadge from '@/components/EvidenceBadge';
 import CategoryBadge from '@/components/CategoryBadge';
-import OfferFacts from '@/components/OfferFacts';
 import { getTimingState } from '@/lib/dealTiming';
 import { offerTimingLabel } from '@/lib/evidence';
 
@@ -39,7 +36,6 @@ export interface DealCardProps {
 function DealCard({
   deal,
   referenceNow,
-  country,
   onOpen,
   searchQuery,
   isComparisonSelected = false,
@@ -60,9 +56,6 @@ function DealCard({
     (isAr ? deal.description_ar : deal.description_en);
   const additional = extraBenefitsLabel(deal.benefits.length, lang);
   const officialUrl = resolveDealOfficialUrl(deal);
-  const countryStatus = country?.trim()
-    ? countryAvailability(deal, country)
-    : null;
   const href = routeUrl(
     { name: 'deal', slug: deal.slug },
     languageSearchForLocation('', lang, typeof window !== 'undefined' ? window.location.search : ''),
@@ -123,7 +116,7 @@ function DealCard({
       )}
 
       {/* 2. Core Benefit & Editorial Context (No heavy divider, clean whitespace) */}
-      <div className="mt-4">
+      <div className="mb-4 mt-4">
         <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
           {isAr ? 'القيمة الأساسية' : 'Core Benefit'}
         </p>
@@ -148,41 +141,8 @@ function DealCard({
         )}
       </div>
 
-      {/* 3. Structural Divider 1: Structured Facts Grid & Verification Status */}
-      <div className="mt-4 border-t border-line-subtle pt-3.5">
-        <OfferFacts deal={deal} lang={lang} />
-
-        {countryStatus && country && (
-          <p className="mt-2.5 rounded border border-line-subtle bg-surface-card-inner px-2.5 py-1.5 text-xs text-ink-secondary">
-            {isAr ? 'في ' : 'In '}
-            <bdi>{country}</bdi>
-            {' · '}
-            {countryStatus === 'supported'
-              ? isAr
-                ? 'مثبت بالمصدر'
-                : 'Confirmed by source'
-              : countryStatus === 'excluded'
-                ? isAr
-                  ? 'مستثنى صراحةً'
-                  : 'Explicitly excluded'
-                : isAr
-                  ? 'غير مثبت'
-                  : 'Not verified'}
-          </p>
-        )}
-
-        <div className="mt-auto pt-3">
-          <EvidenceBadge
-            status={deal.review.verification_status}
-            review={deal.review}
-            reviewedOn={deal.review.reviewed_on}
-            lang={lang}
-          />
-        </div>
-      </div>
-
-      {/* 4. Structural Divider 2: Decisive Actions & Accessible Tap Layers */}
-      <div className="mt-3 border-t border-line-subtle pt-3">
+      {/* 3. Actions */}
+      <div className="mt-auto border-t border-line-subtle pt-3">
         <div className="flex items-center gap-2">
           <a
             href={href}
