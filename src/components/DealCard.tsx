@@ -78,7 +78,7 @@ function DealCard({
 
   return (
     <article
-      className={`deal-spotlight group relative flex h-full min-w-0 flex-col rounded-card border border-line-card bg-surface-card p-5 shadow-card transition-[border-color,box-shadow] duration-200 hover:border-line-card-hover focus-within:border-brand [overflow-wrap:anywhere]`}
+      className={`deal-spotlight group relative flex h-full min-w-0 flex-col rounded-card border border-line-card bg-surface-card p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-line-card-hover hover:shadow-card-hover motion-safe:hover:-translate-y-0.5 focus-within:border-brand [overflow-wrap:anywhere]`}
     >
       {/* 1. Header: Monogram, Title, Category Badge, and Quick Favorite */}
       <div className="flex items-start justify-between gap-3">

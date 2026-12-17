@@ -13,8 +13,8 @@ export default function Footer() {
     `${path}${languageQuery ? `?${languageQuery}` : ''}`;
 
   return (
-    <footer className="mt-20 border-t border-line bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <footer className="mt-24 border-t border-line bg-surface">
+      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12 md:gap-8">
           {/* العمود الأول: الهوية وإخلاء المسؤولية التحريري */}
           <div className="md:col-span-5 lg:col-span-6">
