@@ -957,7 +957,7 @@ export default function HomePage({
       <section className="animate-fade-up">
         <div className="discovery-hero relative overflow-hidden rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-8">
           <div className="relative min-w-0">
-            <h1 className="font-heading text-2xl font-extrabold leading-tight text-ink sm:text-3xl">
+            <h1 className="font-heading text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
               {pick({
                 ar:
                   overview.title ??
@@ -967,7 +967,7 @@ export default function HomePage({
                   'AI Tool Deals, Credits & Benefits with Source Links',
               })}
             </h1>
-            <p className="mt-2.5 hidden text-sm leading-relaxed text-stone-300 sm:block sm:text-base">
+            <p className="mt-3 hidden max-w-2xl text-sm leading-relaxed text-stone-300 sm:block sm:text-base">
               {pick({
                 ar:
                   overview.subtitle ??

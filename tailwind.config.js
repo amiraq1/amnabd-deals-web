@@ -15,7 +15,7 @@ export default {
         ink: {
           DEFAULT: '#13231d', // Matcha ink on #f4f6f4
           secondary: '#43554c',
-          muted: '#687a72', // Matcha muted
+          muted: '#5c6f66', // Matcha muted, AA 4.93:1 on bg
           faint: '#a9b7af', // Placeholders / decorative marks (was undefined)
         },
         identity: {
@@ -37,7 +37,7 @@ export default {
           control: '#687a72', // AA non-text contrast >= 3:1 against bg & raised
         },
         surface: {
-          DEFAULT: '#f4f6f4', // Matcha page background
+          DEFAULT: '#edf1ed', // Matcha page background, deepened so white cards separate
           card: 'var(--surface-1, #ffffff)',
           'card-inner': 'var(--surface-2, #e9efe9)',
           raised: '#ffffff',
@@ -67,7 +67,7 @@ export default {
           100: '#13231d',
           200: '#24382f',
           300: '#43554c',
-          400: '#687a72',
+          400: '#5c6f66', // AA muted text 4.93:1 on #f4f6f4
           500: '#8a9a92',
           600: '#a9b7af',
           700: '#c3cec7',
