@@ -15,6 +15,9 @@ const accepted = [
   'https://kiroween.devpost.com/',
   'https://sbintuitions.co.jp/news',
   'https://router.bynara.id/v1',
+  'https://zapier.com/pricing',
+  'https://supabase.com/pricing',
+  'https://startups.aws.com/',
 ];
 
 const rejected = [
@@ -30,6 +33,8 @@ const rejected = [
   ['plain HTTP', 'http://figma.com/pricing'],
   ['credentials', 'https://user:pass@figma.com/pricing'],
   ['non-443 port', 'https://figma.com:8443/pricing'],
+  ['unrelated aws.com subdomain', 'https://evil.aws.com/deal'],
+  ['subdomain of startups.aws.com', 'https://tenant.startups.aws.com/'],
 ];
 
 for (const url of accepted) {
