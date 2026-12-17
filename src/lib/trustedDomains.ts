@@ -2,17 +2,25 @@
 // source or offer link. It is intentionally static: a compromised database row
 // cannot point visitors at a new domain without a reviewed code change.
 //
-// Provenance: derived from the official-source/offer hosts of the 298 live
-// deals on 2026-11-24, then reduced to registrable domains. Re-derive and review
-// this list whenever a deal introduces a new provider domain.
+// Provenance: initially derived from the official-source/offer hosts of the 298
+// live deals on 2026-11-24, then updated on 2026-12-16 after auditing all 333
+// live deals (22 newly verified first-party provider domains added). Re-derive
+// and review this list whenever a deal introduces a new provider domain.
 //
-// Multi-tenant or free-subdomain services are listed as exact hosts instead of
-// registrable domains, so unrelated user content on the same service is not
-// trusted (for example devpost.com is deliberately absent).
+// Multi-tenant, auth-tenant, or umbrella-domain services are listed as exact
+// hosts instead of registrable domains, so unrelated user/tenant content on
+// the same service is not trusted (for example devpost.com, *.auth0.com,
+// *.kinde.com, and *.aws.com are deliberately absent from TRUSTED_DOMAINS).
 const TRUSTED_EXACT_HOSTS = new Set([
+  'api-dashboard.search.brave.com',
+  'auth0.com',
   'forms.gle',
+  'kinde.com',
   'kiroween.devpost.com',
   'nic.eu.org',
+  'startups.aws.com',
+  'www.auth0.com',
+  'www.kinde.com',
 ]);
 
 const TRUSTED_DOMAINS = new Set([
@@ -36,6 +44,7 @@ const TRUSTED_DOMAINS = new Set([
   'antseed.com',
   'apify.com',
   'apple.com',
+  'appwrite.io',
   'appy.ai',
   'articul8.ai',
   'assemblyai.com',
@@ -57,6 +66,7 @@ const TRUSTED_DOMAINS = new Set([
   'callmissed.com',
   'cartesia.ai',
   'cerebellumlabs.ai',
+  'cerebras.ai',
   'certavert.com',
   'claude.com',
   'cleanapis.com',
@@ -64,6 +74,7 @@ const TRUSTED_DOMAINS = new Set([
   'cloady.com',
   'cloudflare.com',
   'cloudhike.dev',
+  'cockroachlabs.com',
   'coderabbit.ai',
   'codiv.ai',
   'cognee.ai',
@@ -71,6 +82,7 @@ const TRUSTED_DOMAINS = new Set([
   'cohere.com',
   'cometapi.com',
   'context.dev',
+  'convex.dev',
   'cto.new',
   'dahl.global',
   'daily.co',
@@ -96,6 +108,7 @@ const TRUSTED_DOMAINS = new Set([
   'exaone.ai',
   'fal.ai',
   'figma.com',
+  'firecrawl.dev',
   'fish.audio',
   'fliki.ai',
   'fly.io',
@@ -116,6 +129,7 @@ const TRUSTED_DOMAINS = new Set([
   'gonkarouter.io',
   'google.com',
   'google.dev',
+  'grafana.com',
   'greptile.com',
   'groq.com',
   'hal-x.ai',
@@ -134,6 +148,7 @@ const TRUSTED_DOMAINS = new Set([
   'inferall.ai',
   'inference.net',
   'infomaniak.com',
+  'inngest.com',
   'inworld.ai',
   'isaacus.com',
   'iteracompute.com',
@@ -148,6 +163,7 @@ const TRUSTED_DOMAINS = new Set([
   'knock.app',
   'krafton.ai',
   'krea.ai',
+  'langchain.com',
   'langfuse.com',
   'layerbase.com',
   'lemonfox.ai',
@@ -185,6 +201,7 @@ const TRUSTED_DOMAINS = new Set([
   'napkin.ai',
   'nebius.com',
   'neevcloud.com',
+  'neon.com',
   'nephew.ai',
   'netlify.com',
   'neuralspeak.ai',
@@ -199,20 +216,24 @@ const TRUSTED_DOMAINS = new Set([
   'nvidia.com',
   'openai.com',
   'opencode.ai',
+  'openhands.dev',
   'openrouter.ai',
   'oracle.com',
   'orcarouter.ai',
   'ovhcloud.com',
   'packet.ai',
   'pinecone.io',
+  'pingcap.com',
   'pingwise.com',
   'pollinations.ai',
   'poly.ai',
   'posthog.com',
   'prized.dev',
+  'qdrant.tech',
   'qoder.com',
   'railway.com',
   'reducto.ai',
+  'redis.io',
   'regie.ai',
   'regolo.ai',
   'reka.ai',
@@ -226,6 +247,7 @@ const TRUSTED_DOMAINS = new Set([
   'runloop.ai',
   'runwayml.com',
   'sailresearch.com',
+  'sambanova.ai',
   'sbintuitions.co.jp',
   'scaleway.com',
   'scraperapi.com',
@@ -238,10 +260,12 @@ const TRUSTED_DOMAINS = new Set([
   'siliconflow.com',
   'skyvern.com',
   'smallest.ai',
+  'snowflake.com',
   'spacefast.com',
   'speechmatics.com',
   'steel.dev',
   'stepfun.ai',
+  'supabase.com',
   'synthesia.io',
   'tabrein.com',
   'tabstack.ai',
@@ -251,7 +275,9 @@ const TRUSTED_DOMAINS = new Set([
   'testsprite.com',
   'thesmartoken.com',
   'tinyfish.ai',
+  'together.ai',
   'tokenrouter.com',
+  'trigger.dev',
   'trustedrouter.com',
   'tryhakim.ai',
   'turso.tech',
@@ -291,6 +317,9 @@ const TRUSTED_DOMAINS = new Set([
  */
 export function isTrustedExternalHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/\.$/, '');
+  if (!host || host.includes('..') || /[^\x20-\x7e]/.test(host) || /\s/.test(host)) {
+    return false;
+  }
   if (TRUSTED_EXACT_HOSTS.has(host)) return true;
 
   let parent = host;

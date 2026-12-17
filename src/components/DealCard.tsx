@@ -4,7 +4,11 @@ import type { MouseEvent } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, Search } from 'lucide-react';
 import type { Deal } from '@/types';
 import { useLanguage } from '@/context/language';
-import { resolveDealOfficialUrl } from '@/lib/safeUrl';
+import {
+  getDealSourceState,
+  getDealSourceStatusLabel,
+  resolveDealOfficialUrl,
+} from '@/lib/safeUrl';
 import { getDealDisplayName } from '@/lib/dealMetadata';
 import { primaryBenefit, searchMatchReason } from '@/lib/offerPresentation';
 import { extraBenefitsLabel } from '@/lib/cardFacts';
@@ -60,6 +64,7 @@ function DealCard({
     (isAr ? deal.description_ar : deal.description_en);
   const additional = extraBenefitsLabel(deal.benefits.length, lang);
   const officialUrl = resolveDealOfficialUrl(deal);
+  const sourceState = getDealSourceState(deal);
   const countryStatus = country?.trim()
     ? countryAvailability(deal, country)
     : null;
@@ -183,7 +188,7 @@ function DealCard({
 
       {/* 4. Structural Divider 2: Decisive Actions & Accessible Tap Layers */}
       <div className="mt-3 border-t border-line-subtle pt-3">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href={href}
             onClick={handleOpen}
@@ -194,7 +199,7 @@ function DealCard({
             <Arrow aria-hidden="true" className="h-4 w-4 shrink-0 text-stone-400 group-hover:text-stone-200" />
           </a>
 
-          {officialUrl && (
+          {officialUrl ? (
             <a
               href={officialUrl}
               target="_blank"
@@ -209,6 +214,13 @@ function DealCard({
                   : ` for ${displayName} (opens in a new tab)`}
               </span>
             </a>
+          ) : (
+            <span
+              className="relative z-10 inline-flex min-h-11 items-center rounded-control border border-line-subtle bg-surface-card-inner px-3 text-xs font-medium text-ink-muted"
+              aria-label={getDealSourceStatusLabel(sourceState, lang)}
+            >
+              {isAr ? 'المصدر قيد المراجعة' : 'Source under review'}
+            </span>
           )}
         </div>
 

@@ -15,6 +15,7 @@ import { applicantType, isOpenToAll, requirementState, truthState } from './elig
 import { reviewDateLabel } from './format.js';
 import { isVerifiedReview } from './verification.js';
 import { getTimingState, offerExpiryInstant } from './dealTiming.js';
+import { resolveDealOfficialUrl } from './safeUrl.js';
 
 export { AGGREGATIONS } from './aggregations.js';
 
@@ -77,6 +78,7 @@ export function getAvailabilitySchema(status: unknown): string | null {
 export interface DealFacts {
   readonly status: DealStatus | null;
   readonly availability: string | null;
+  readonly hasTrustedSource: boolean;
   readonly verified: boolean;
   readonly reviewedOn: string | null;
   readonly openToAll: boolean;
@@ -123,12 +125,28 @@ export function dealFacts(input: unknown, referenceNow: Date = new Date()): Deal
       ? { value: rawPrice, currency }
       : null;
 
+  const rawGetOffer = asObject(row?.get_offer);
+  const hasSourceFields = Array.isArray(row?.official_sources) || rawGetOffer !== null;
+  const hasTrustedSource = hasSourceFields
+    ? resolveDealOfficialUrl({
+        official_sources: Array.isArray(row?.official_sources)
+          ? (row.official_sources as Deal['official_sources'])
+          : [],
+        get_offer: {
+          url: asString(rawGetOffer?.url) ?? '',
+          type: '',
+          label: { ar: '', en: '' },
+        },
+      }) !== null
+    : false;
+
   const timing = getTimingState(input, referenceNow).offer;
   // A malformed recorded end cannot substantiate a positive availability claim.
   const hasInvalidEnd = asString(row?.ends_at) !== null && timing.expiresAt === null;
   const availability = timing.state === 'expired'
     ? getAvailabilitySchema('expired')
-    : hasInvalidEnd ? null
+    : hasInvalidEnd || (hasSourceFields && !hasTrustedSource && status !== 'expired')
+      ? null
       : status === 'active' && timing.state === 'ending_soon'
         ? getAvailabilitySchema('ending_soon')
         : getAvailabilitySchema(status);
@@ -136,6 +154,7 @@ export function dealFacts(input: unknown, referenceNow: Date = new Date()): Deal
   return {
     status,
     availability,
+    hasTrustedSource,
     verified: isVerifiedReview(review),
     reviewedOn,
     openToAll: isOpenToAll(eligibility),
