@@ -15,7 +15,12 @@ test('discovery paths reuse the existing filters exactly once, with accessible t
   assert.match(home, /onClick=\{qf\.onToggle\}/);
   assert.match(home, /ابدأ بما يناسبك/);
   assert.match(home, /Find your starting point/);
-  assert.match(home, /lg:grid-cols-\[minmax\(0,1fr\)_19rem\]/);
+  assert.match(home, /grid-cols-2 gap-2\.5 lg:grid-cols-4/);
+  assert.match(home, /أدوات AI/);
+  assert.match(home, /سحابيات/);
+  assert.match(home, /'APIs'/);
+  assert.match(home, /visibleCategories\.map/);
+  assert.match(home, /showAllCategories/);
 });
 
 test('spotlight is CSS-only, non-intercepting and keyboard/touch aware', () => {

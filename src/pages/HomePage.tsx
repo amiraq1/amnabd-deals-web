@@ -16,6 +16,9 @@ import {
   ArrowDown,
   ChevronLeft,
   ChevronRight,
+  Sparkles,
+  Cloud,
+  Braces,
 } from 'lucide-react';
 import type { Deal, FilterState, SiteConfig, SortOption } from '@/types';
 import { useLanguage } from '@/context/language';
@@ -114,6 +117,7 @@ export default function HomePage({
   const { savedList, savedSet, toggle, degraded, atLimit } = useSavedDeals();
   const { savedOnly, endingSoon, useCases: selectedUseCases } = filterState;
   const [showFilters, setShowFilters] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [copyStatus, setCopyStatus] = useState<
     'idle' | 'copying' | 'success' | 'manual'
   >('idle');
@@ -196,6 +200,21 @@ export default function HomePage({
     [filterState.q],
   );
   const categories = useMemo(() => categoryOptions(deals, lang), [deals, lang]);
+  // Compact category bar: top 8 by count, selected always visible, rest behind More.
+  const visibleCategories = useMemo(() => {
+    if (showAllCategories || categories.length <= 8) return categories;
+    const top = [...categories]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8);
+    const selected = categories.find(
+      (opt) =>
+        (opt.key === '' && filterState.uncategorized) ||
+        (opt.key !== '' && filterState.category === opt.key),
+    );
+    const visible =
+      selected && !top.includes(selected) ? [...top, selected] : top;
+    return categories.filter((opt) => visible.includes(opt));
+  }, [categories, showAllCategories, filterState.category, filterState.uncategorized]);
   const countryOptions = useMemo(
     () =>
       Array.from(
@@ -447,6 +466,59 @@ export default function HomePage({
             'push',
           ),
       },
+      ...(
+        [
+          {
+            key: 'aiTools' as const,
+            label: lang === 'ar' ? 'أدوات AI' : 'AI tools',
+            candidates: [
+              'ai models',
+              'نماذج ذكاء اصطناعي',
+              'ai_tool',
+              'ai',
+              'أدوات ذكاء اصطناعي',
+              'صوت وذكاء اصطناعي',
+            ],
+          },
+          {
+            key: 'cloud' as const,
+            label: lang === 'ar' ? 'سحابيات' : 'Cloud',
+            candidates: ['cloud', 'سحابيات', 'استضافة وسحابيات'],
+          },
+          {
+            key: 'apis' as const,
+            label: 'APIs',
+            candidates: [
+              'api',
+              'apis',
+              'استضافة وبوابات ai',
+              'بوابات api',
+            ],
+          },
+        ] as const
+      ).map((shortcut) => {
+        // Resolve against live category values only; never invent a category.
+        const option = categories.find((opt) =>
+          (shortcut.candidates as readonly string[]).includes(opt.key),
+        );
+        const isActive =
+          option !== undefined && filterState.category === option.key;
+        return {
+          key: shortcut.key,
+          label: shortcut.label,
+          count: option?.count ?? 0,
+          isActive,
+          onToggle: () =>
+            option &&
+            onFilterChange(
+              {
+                category: isActive ? null : option.key,
+                uncategorized: false,
+              },
+              'push',
+            ),
+        };
+      }),
       {
         key: 'endingSoon' as const,
         label: lang === 'ar' ? 'ينتهي قريبًا' : 'Ending soon',
@@ -459,7 +531,9 @@ export default function HomePage({
     ],
     [
       activeDeals,
+      categories,
       filterState.card,
+      filterState.category,
       endingSoon,
       lang,
       onFilterChange,
@@ -881,7 +955,7 @@ export default function HomePage({
 
       {/* 1. Hero Section with Interactive Prompts & Stats */}
       <section className="animate-fade-up">
-        <div className="discovery-hero relative grid gap-6 overflow-hidden rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-center lg:gap-10">
+        <div className="discovery-hero relative overflow-hidden rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-8">
           <div className="relative min-w-0">
             <h1 className="font-heading text-2xl font-extrabold leading-tight text-ink sm:text-3xl">
               {pick({
@@ -941,6 +1015,73 @@ export default function HomePage({
               </a>
             </div>
 
+          <div className="mt-6 border-t border-line pt-5">
+            <h2 className="px-1 text-sm font-semibold text-ink">
+              {lang === 'ar' ? 'ابدأ بما يناسبك' : 'Find your starting point'}
+            </h2>
+            <p className="mb-3 mt-1 px-1 text-xs leading-relaxed text-stone-400">
+              {lang === 'ar'
+                ? 'اختصارات لتصفية العروض حسب احتياجك'
+                : 'Quick paths to offers that fit your needs'}
+            </p>
+            <div
+              className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+              role="group"
+              aria-label={lang === 'ar' ? 'فلاتر سريعة' : 'Quick filters'}
+            >
+              {quickFilterOptions.map((qf) => {
+                // Hide the urgency shortcut; retain the existing filter/state implementation untouched.
+                if (qf.key === 'endingSoon') return null;
+                const Icon =
+                    qf.key === 'noCard'
+                      ? CreditCard
+                      : qf.key === 'aiTools'
+                        ? Sparkles
+                        : qf.key === 'cloud'
+                          ? Cloud
+                          : qf.key === 'apis'
+                            ? Braces
+                            : Clock;
+                const Arrow = lang === 'ar' ? ArrowUpLeft : ArrowUpRight;
+                return (
+                  <button
+                    key={qf.key}
+                    type="button"
+                    aria-pressed={qf.isActive}
+                    disabled={qf.count === 0 && !qf.isActive}
+                    onClick={qf.onToggle}
+                    className={`discovery-path relative flex min-h-14 items-center gap-2.5 rounded-xl border px-3.5 py-3 text-start transition-[colors,transform] duration-150 active:scale-[0.98] sm:min-h-16 sm:px-4 ${
+                      qf.isActive
+                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 font-medium'
+                        : 'border-line bg-surface-raised text-stone-200 hover:border-line-hover hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-40'
+                    }`}
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-overlay text-stone-300">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm sm:text-base font-semibold">
+                      {qf.label}
+                    </span>
+                    <span className="rounded border border-line bg-surface px-2 py-0.5 text-xs tabular-nums text-stone-300">
+                      {qf.count}
+                    </span>
+                    {qf.isActive ? (
+                      <Check
+                        className="absolute end-1 top-1 h-3.5 w-3.5 text-emerald-300 lg:static lg:shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Arrow
+                        className="hidden h-3.5 w-3.5 shrink-0 text-stone-500 lg:block"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
             {/* Interactive Use-Case Prompt */}
             {useCaseOptions.length > 0 && (
               <div className="mt-5 border-t border-line pt-4">
@@ -987,63 +1128,6 @@ export default function HomePage({
               </div>
             )}
           </div>
-          <div className="relative min-w-0 rounded-xl border border-line bg-surface p-3 sm:p-4">
-            <h2 className="px-1 text-sm font-semibold text-ink">
-              {lang === 'ar' ? 'ابدأ بما يناسبك' : 'Find your starting point'}
-            </h2>
-            <p className="mb-3 mt-1 hidden px-1 text-xs leading-relaxed text-stone-400 sm:block">
-              {lang === 'ar'
-                ? 'اختصارات لتصفية العروض حسب احتياجك'
-                : 'Quick paths to offers that fit your needs'}
-            </p>
-            <div
-              className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1"
-              role="group"
-              aria-label={lang === 'ar' ? 'فلاتر سريعة' : 'Quick filters'}
-            >
-              {quickFilterOptions.map((qf) => {
-                // Hide the urgency shortcut; retain the existing filter/state implementation untouched.
-                if (qf.key === 'endingSoon') return null;
-                const Icon = qf.key === 'noCard' ? CreditCard : Clock;
-                const Arrow = lang === 'ar' ? ArrowUpLeft : ArrowUpRight;
-                return (
-                  <button
-                    key={qf.key}
-                    type="button"
-                    aria-pressed={qf.isActive}
-                    disabled={qf.count === 0 && !qf.isActive}
-                    onClick={qf.onToggle}
-                    className={`discovery-path relative flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-start transition-[colors,transform] duration-150 active:scale-[0.98] lg:gap-3 lg:p-3 ${
-                      qf.isActive
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 font-medium'
-                        : 'border-line bg-surface-raised text-stone-200 hover:border-line-hover hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-40'
-                    }`}
-                  >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-line bg-surface-overlay text-stone-300 lg:h-8 lg:w-8">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1 text-xs sm:text-sm font-semibold">
-                      {qf.label}
-                    </span>
-                    <span className="rounded border border-line bg-surface px-2 py-0.5 text-xs tabular-nums text-stone-300">
-                      {qf.count}
-                    </span>
-                    {qf.isActive ? (
-                      <Check
-                        className="absolute end-1 top-1 h-3.5 w-3.5 text-emerald-300 lg:static lg:shrink-0"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Arrow
-                        className="hidden h-3.5 w-3.5 shrink-0 text-stone-500 lg:block"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
       </section>
 
@@ -1075,7 +1159,7 @@ export default function HomePage({
       <section className="relative -mx-4 mt-6 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500 start-3.5" />
+            <Search className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500 start-3.5" />
             <input
               type="search"
               value={qDraft}
@@ -1091,7 +1175,7 @@ export default function HomePage({
                   ? 'ابحث بالاسم، الوصف، المنافع أو الفئات...'
                   : 'Search by name, description, benefits or categories...'
               }
-              className="w-full rounded-control border border-line bg-surface-raised py-2.5 pe-10 ps-10 text-sm text-stone-100 placeholder-stone-500 outline-none transition-colors focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30"
+              className="min-h-12 w-full rounded-control border border-line bg-surface-raised py-3 pe-10 ps-11 text-base text-stone-100 placeholder-stone-500 outline-none transition-colors focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 sm:text-sm"
               aria-label={lang === 'ar' ? 'بحث في العروض' : 'Search deals'}
             />
             {qDraft && (
@@ -1143,16 +1227,16 @@ export default function HomePage({
             onClick={() => setShowFilters((s) => !s)}
             aria-expanded={showFilters}
             aria-controls="home-filter-panel"
-            aria-label={lang === 'ar' ? 'تصفية وترتيب' : 'Filters & Sort'}
-            className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-control border px-3 py-2.5 text-sm font-medium transition-colors sm:px-4 ${
+            aria-label={lang === 'ar' ? 'تصفية وترتيب' : 'Filter & sort'}
+            className={`inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-control border px-3 py-3 text-sm font-medium transition-colors sm:px-4 ${
               hasAnyActiveFilter
                 ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
                 : 'border-line bg-surface-raised text-stone-300 hover:border-line-hover'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4 text-stone-400" />
-            <span className="hidden sm:inline">
-              {lang === 'ar' ? 'تصفية وترتيب' : 'Filters & Sort'}
+            <span>
+              {lang === 'ar' ? 'تصفية وترتيب' : 'Filter & sort'}
             </span>
           </button>
         </div>
@@ -1385,7 +1469,7 @@ export default function HomePage({
             </span>
           </button>
 
-          {categories.map((opt) => (
+          {visibleCategories.map((opt) => (
             <button
               key={`category:${opt.key}`}
               type="button"
@@ -1421,6 +1505,23 @@ export default function HomePage({
               </span>
             </button>
           ))}
+
+          {categories.length > 8 && (
+            <button
+              type="button"
+              onClick={() => setShowAllCategories((v) => !v)}
+              aria-expanded={showAllCategories}
+              className={`${categoryButtonBase} ${categoryIdle}`}
+            >
+              {showAllCategories
+                ? lang === 'ar'
+                  ? 'عرض أقل'
+                  : 'Show less'
+                : lang === 'ar'
+                  ? `المزيد (${(categories.length - visibleCategories.length).toLocaleString('ar-EG')})`
+                  : `More (${categories.length - visibleCategories.length})`}
+            </button>
+          )}
         </div>
 
         {/* Sort controls; quick paths live in the discovery hero above. */}
