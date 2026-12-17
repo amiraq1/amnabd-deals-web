@@ -1,7 +1,7 @@
 // Standalone external source-link audit CLI.
 // Never imported by the Vite app or build-time SEO generator, so external
 // provider outages or rate limits cannot break builds or client renders.
-import { lookup } from 'node:dns/promises';
+import { Resolver } from 'node:dns/promises';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -31,9 +31,33 @@ async function loadRedirectPolicy() {
   return { mod, cleanup: () => rmSync(out, { recursive: true, force: true }) };
 }
 
-async function resolveDnsAll(hostname) {
-  const records = await lookup(hostname, { all: true, verbatim: true });
-  return records.map((r) => ({ address: r.address, family: r.family === 6 ? 6 : 4 }));
+// Resolve A + AAAA with a cancellable resolver bounded by the hop
+// deadline (SEC-08). dns.lookup/getaddrinfo offers no cancellation, so
+// this uses dns.Resolver: on expiry the outstanding queries are
+// cancelled via resolver.cancel(). Deliberate side effect: /etc/hosts
+// and search domains are bypassed, which is correct for auditing
+// public provider domains and removes a local hosts-file influence.
+async function resolveDnsAll(hostname, timeoutMs = 8000) {
+  const budgetMs = Math.max(1, Math.floor(timeoutMs));
+  const resolver = new Resolver({ timeout: budgetMs, tries: 1 });
+  const cancelTimer = setTimeout(() => resolver.cancel(), budgetMs);
+  try {
+    const [a, aaaa] = await Promise.allSettled([
+      resolver.resolve4(hostname),
+      resolver.resolve6(hostname),
+    ]);
+    const records = [
+      ...(a.status === 'fulfilled' ? a.value.map((address) => ({ address, family: 4 })) : []),
+      ...(aaaa.status === 'fulfilled' ? aaaa.value.map((address) => ({ address, family: 6 })) : []),
+    ];
+    if (records.length === 0) {
+      const failure = a.status === 'rejected' ? a.reason : aaaa.status === 'rejected' ? aaaa.reason : null;
+      throw failure ?? new Error(`No DNS records for ${hostname}`);
+    }
+    return records;
+  } finally {
+    clearTimeout(cancelTimer);
+  }
 }
 
 export async function auditUrls(urls, { concurrency = 8, minHostIntervalMs = 250 } = {}) {

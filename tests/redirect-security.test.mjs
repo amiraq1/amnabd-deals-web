@@ -81,10 +81,16 @@ test('isPrivateOrReservedIp rejects all IANA IPv6 special-purpose, transition, a
     '100::1',                   // 100::/64 Discard-only
     '64:ff9b::127.0.0.1',       // 64:ff9b::/96 NAT64
     '64:ff9b:1::1',             // 64:ff9b:1::/48 NAT64 local-use
-    '2001::1',                  // 2001::/32 Teredo
-    '2001:2::1',                // 2001:2::/48 Benchmarking
-    '2001:10::1',               // 2001:10::/28 ORCHID
-    '2001:20::1',               // 2001:20::/28 ORCHIDv2
+    '2001::1',                  // 2001::/23 IETF Protocol Assignments (incl. Teredo /32)
+    '2001:0:1::1',              // 2001::/23
+    '2001:1::1',                // 2001::/23 (PCP anycast /128 inside the block)
+    '2001:2::1',                // 2001::/23 (Benchmarking /48)
+    '2001:5::1',                // 2001::/23
+    '2001:10::1',               // 2001::/23 (deprecated ORCHID /28)
+    '2001:20::1',               // 2001::/23 (ORCHIDv2 /28)
+    '2001:ff::1',               // 2001::/23
+    '2001:100::1',              // 2001::/23
+    '2001:1ff:ffff::1',         // 2001::/23 last second-group value
     '2001:db8::1',              // 2001:db8::/32 Documentation
     '2002:7f00:0001::',         // 2002::/16 6to4
     '3fff::1',                  // 3fff::/20 Documentation
@@ -105,6 +111,8 @@ test('isPrivateOrReservedIp rejects all IANA IPv6 special-purpose, transition, a
     '1.1.1.1',
     '8.8.8.8',
     '2606:4700:4700::1111',
+    '2001:200::1',              // first second-group value outside 2001::/23
+    '2001:4860:4860::8888',     // public DNS outside 2001::/23
     '::ffff:93.184.216.34',
   ];
   for (const ip of publicIps) {
@@ -155,7 +163,7 @@ test('Test E & Real Socket: pinnedHttpsRequest dials pinned IP and sends origina
           port,
           timeoutMs: 2000,
         }),
-      (err) => err instanceof PinnedTransportError && err.code === 'NETWORK_ERROR'
+      (err) => err instanceof PinnedTransportError && err.code === 'TLS_ERROR'
     );
     // Verify the raw TLS ClientHello bytes sent to 127.0.0.1 contain SNI = "supabase.com"
     assert.ok(
@@ -334,4 +342,60 @@ test('redirect validation: untrusted, downgrade, loops, max redirects, private/l
   assert.equal((await validateExternalRedirectChain('https://supabase.com/503', { fetchImpl: fetchUntrusted, resolveDns: publicDns })).classification, 'TEMPORARY_NETWORK_FAILURE');
   assert.equal((await validateExternalRedirectChain('https://supabase.com/head-405', { fetchImpl: fetchUntrusted, resolveDns: publicDns })).classification, 'VALID_TRUSTED');
   assert.equal((await validateExternalRedirectChain('https://supabase.com/slow', { fetchImpl: fetchUntrusted, resolveDns: publicDns, timeoutMs: 20 })).classification, 'TIMEOUT');
+});
+
+
+// --- 4. Fourth pass: SEC-08 hop deadline + SEC-10 classifications --------
+test('SEC-10: transport integrity failures keep their own classification', async () => {
+  for (const code of ['INCOMPLETE_RESPONSE', 'RESPONSE_TOO_LARGE', 'REQUEST_ABORTED']) {
+    const res = await validateExternalRedirectChain('https://supabase.com/pricing', {
+      resolveDns: publicDns,
+      requireDnsPinning: true,
+      pinnedTransport: async () => {
+        throw new PinnedTransportError(code, code);
+      },
+    });
+    assert.equal(res.classification, code);
+    assert.notEqual(res.classification, 'VALID_TRUSTED');
+    assert.notEqual(res.classification, 'HTTP_404');
+  }
+});
+
+test('SEC-08: DNS resolution is bounded by the hop deadline', async () => {
+  const started = Date.now();
+  const res = await validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: () => new Promise(() => {}), // never resolves
+    requireDnsPinning: true,
+    pinnedTransport: async () => {
+      throw new Error('Transport must not run after DNS timeout');
+    },
+    timeoutMs: 40,
+  });
+  assert.equal(res.classification, 'TIMEOUT');
+  assert.equal(res.reason, 'dns_timeout');
+  assert.ok(Date.now() - started < 2000, 'DNS wait must end at the hop deadline');
+});
+
+test('SEC-08: HEAD and GET fallback share one hop deadline (no renewal)', async () => {
+  const budgets = [];
+  const res = await validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: publicDns,
+    requireDnsPinning: true,
+    timeoutMs: 120,
+    pinnedTransport: async ({ method, timeoutMs }) => {
+      budgets.push({ method, timeoutMs });
+      if (method === 'HEAD') {
+        await new Promise((r) => setTimeout(r, 70));
+        return { status: 405, headers: {}, peerAddress: '93.184.216.34' };
+      }
+      return { status: 200, headers: {}, peerAddress: '93.184.216.34' };
+    },
+  });
+  assert.equal(res.classification, 'VALID_TRUSTED');
+  assert.equal(budgets.length, 2);
+  assert.ok(budgets[0].timeoutMs <= 120);
+  assert.ok(
+    budgets[1].timeoutMs <= 60,
+    `GET fallback budget ${budgets[1].timeoutMs}ms must be the remaining hop budget, not a fresh 120ms`
+  );
 });

@@ -13,6 +13,9 @@ export type HttpAuditClassification =
   | 'REDIRECT_UNTRUSTED'
   | 'INVALID_TARGET'
   | 'TIMEOUT'
+  | 'INCOMPLETE_RESPONSE'
+  | 'RESPONSE_TOO_LARGE'
+  | 'REQUEST_ABORTED'
   | 'UNKNOWN';
 
 export interface RedirectHopRecord {
@@ -26,7 +29,9 @@ export interface DnsRecord {
   family: 4 | 6;
 }
 
-export type DnsResolver = (hostname: string) => Promise<DnsRecord[]>;
+// The resolver receives the hop's remaining deadline budget and should
+// cancel its underlying query when it expires (see audit-source-links).
+export type DnsResolver = (hostname: string, timeoutMs?: number) => Promise<DnsRecord[]>;
 
 export interface PinnedTransportRequest {
   url: string;
@@ -182,13 +187,15 @@ export function isPrivateOrReservedIp(ip: string): boolean {
   // fec0::/10 (Site-local), and ff00::/8 (Multicast).
   if ((g0 & 0xe000) !== 0x2000) return true;
 
-  // Within Global Unicast 2000::/3, reject IANA special-purpose allocations:
-  // 2001::/32 (Teredo tunneling — conservative reject to prevent IPv4 tunnel SSRF)
-  if (g0 === 0x2001 && g1 === 0x0000) return true;
-  // 2001:2::/48 (Benchmarking)
-  if (g0 === 0x2001 && g1 === 0x0002 && g2 === 0x0000) return true;
-  // 2001:10::/28 (Deprecated ORCHID) and 2001:20::/28 (ORCHIDv2)
-  if (g0 === 0x2001 && ((g1 & 0xfff0) === 0x0010 || (g1 & 0xfff0) === 0x0020)) return true;
+  // Within Global Unicast 2000::/3, reject IANA special-purpose allocations.
+  // 2001::/23 (IETF Protocol Assignments, RFC 2928) is rejected in full:
+  // the IANA registry (reviewed 2026-12-17) marks the block not globally
+  // reachable except for more-specific allocations (Teredo, benchmarking,
+  // ORCHIDv2, AMT, AS112, anycast services, ...), none of which an
+  // external offer source legitimately needs. Conservative policy: no
+  // more-specific exceptions. /23 = first 16 bits 0x2001 plus the next
+  // 7 bits zero, i.e. second group < 0x0200.
+  if (g0 === 0x2001 && (g1 & 0xfe00) === 0x0000) return true;
   // 2001:db8::/32 (Documentation)
   if (g0 === 0x2001 && g1 === 0x0db8) return true;
   // 2002::/16 (6to4 — conservative reject to prevent embedded IPv4 SSRF)
@@ -223,7 +230,16 @@ function extractHost(url: string): string {
 
 function normalizePeerAddress(ip: string): string {
   const trimmed = ip.trim().replace(/^\[|\]$/g, '').toLowerCase();
-  return trimmed.startsWith('::ffff:') ? trimmed.slice(7) : trimmed;
+  if (!trimmed.includes(':')) return trimmed;
+  const groups = expandIpv6(trimmed);
+  if (!groups) return trimmed;
+  const [g0 = 0, g1 = 0, g2 = 0, g3 = 0, g4 = 0, g5 = 0, g6 = 0, g7 = 0] = groups;
+  // IPv4-mapped IPv6 decodes to dotted IPv4 for comparison.
+  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
+    return `${(g6 >>> 8) & 0xff}.${g6 & 0xff}.${(g7 >>> 8) & 0xff}.${g7 & 0xff}`;
+  }
+  // Expanded canonical form so equivalent IPv6 spellings compare equal.
+  return groups.map((g) => g.toString(16)).join(':');
 }
 
 function readHeaderValue(
@@ -283,12 +299,41 @@ export async function validateExternalRedirectChain(
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     const currentHost = extractHost(currentUrl);
     let validatedRecords: DnsRecord[] = [];
+    // One deadline per hop (SEC-08): DNS, the HEAD request and any GET
+    // fallback share the same budget; it is never renewed mid-hop.
+    const hopDeadlineAt = Date.now() + timeoutMs;
+    const remainingMs = () => hopDeadlineAt - Date.now();
+    const hopTimeout = (reason: string): RedirectValidationResult => ({
+      initialUrl,
+      finalUrl: currentUrl,
+      finalHost: currentHost,
+      httpStatus: null,
+      classification: 'TIMEOUT',
+      chain,
+      reason,
+    });
 
     if (options.resolveDns) {
       let records: DnsRecord[];
+      let dnsTimer: ReturnType<typeof setTimeout> | undefined;
       try {
-        records = await options.resolveDns(currentHost);
+        // Race the resolver against the hop deadline. The audit CLI's
+        // resolver also cancels its underlying query on expiry; a late
+        // result from any other resolver is discarded, never dialed.
+        records = await Promise.race([
+          options.resolveDns(currentHost, Math.max(1, remainingMs())),
+          new Promise<never>((_resolve, reject) => {
+            dnsTimer = setTimeout(() => {
+              const err = new Error('DNS resolution timed out') as Error & { code?: string };
+              err.code = 'DNS_TIMEOUT';
+              reject(err);
+            }, Math.max(1, remainingMs()));
+          }),
+        ]);
       } catch (error) {
+        if ((error as { code?: string } | null)?.code === 'DNS_TIMEOUT') {
+          return hopTimeout('dns_timeout');
+        }
         return {
           initialUrl,
           finalUrl: currentUrl,
@@ -298,6 +343,8 @@ export async function validateExternalRedirectChain(
           chain,
           reason: `dns_error:${error instanceof Error ? error.message : String(error)}`,
         };
+      } finally {
+        if (dnsTimer) clearTimeout(dnsTimer);
       }
       if (!Array.isArray(records) || records.length === 0) {
         return {
@@ -337,19 +384,21 @@ export async function validateExternalRedirectChain(
     if (options.pinnedTransport) {
       const allowedPeers = new Set(validatedRecords.map((r) => normalizePeerAddress(r.address)));
       try {
+        if (remainingMs() <= 0) return hopTimeout('request_timeout');
         let pinnedRes = await options.pinnedTransport({
           url: currentUrl,
           pinnedRecords: validatedRecords,
           method: 'HEAD',
-          timeoutMs,
+          timeoutMs: remainingMs(),
           maxResponseBytes,
         });
         if (pinnedRes.status === 400 || pinnedRes.status === 405 || pinnedRes.status === 501) {
+          if (remainingMs() <= 0) return hopTimeout('request_timeout');
           pinnedRes = await options.pinnedTransport({
             url: currentUrl,
             pinnedRecords: validatedRecords,
             method: 'GET',
-            timeoutMs,
+            timeoutMs: remainingMs(),
             maxResponseBytes,
           });
         }
@@ -381,14 +430,23 @@ export async function validateExternalRedirectChain(
           };
         }
         if (errCode === 'TIMEOUT') {
+          return hopTimeout('request_timeout');
+        }
+        // Transport integrity failures keep their own classification;
+        // they are never VALID_TRUSTED and never HTTP_404 (SEC-10).
+        if (
+          errCode === 'INCOMPLETE_RESPONSE' ||
+          errCode === 'RESPONSE_TOO_LARGE' ||
+          errCode === 'REQUEST_ABORTED'
+        ) {
           return {
             initialUrl,
             finalUrl: currentUrl,
             finalHost: currentHost,
             httpStatus: null,
-            classification: 'TIMEOUT',
+            classification: errCode,
             chain,
-            reason: 'request_timeout',
+            reason: `pinned_transport_${errCode.toLowerCase()}`,
           };
         }
         return {
@@ -403,7 +461,7 @@ export async function validateExternalRedirectChain(
       }
     } else {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const timer = setTimeout(() => controller.abort(), Math.max(1, remainingMs()));
       let response: Response;
       try {
         const requestInit: RequestInit = {
