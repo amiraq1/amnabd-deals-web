@@ -49,7 +49,7 @@ Real loopback servers in `tests/pinned-transport-security.test.mjs` prove, with 
 ## 8. TLS Full Handshake Verification — `TESTED`
 Local test CA generated at test runtime with OpenSSL (no committed keys, no production certificates):
 - Valid SAN certificate for the original hostname: handshake succeeds, server observes SNI = original hostname, `Host` header = original hostname, no Cookie/Authorization headers, peer = pinned loopback (test-only record).
-- Wrong-host SAN, certificate from an untrusted CA, and expired certificate: all rejected as `TLS_ERROR` before any HTTP request.
+- Wrong-host SAN, certificate from an untrusted CA, and expired certificate: all rejected before any HTTP request (classified `TLS_CERTIFICATE_ERROR` since the fifth pass).
 - `rejectUnauthorized: true` is unconditional; there is no code path that disables verification.
 
 ## 9. SEC-10 Response State Machine — `CONFIRMED FIXED` / `TESTED`
@@ -104,3 +104,33 @@ None. No Supabase reads or writes, no catalog change (333 offers untouched), no 
 
 ## 19. Rollback Instructions
 Revert the fourth-pass commit on `agent/official-source-link-audit-remediation` (single commit, no schema or data coupling). The third-pass transport returns as-is; no database rollback exists or is needed.
+
+---
+
+# Fifth-Pass Remediation — F-01 / F-02 (2026-12-17)
+
+## F-01 — TLS Error Classification — `CONFIRMED FIXED` / `TESTED`
+- **Root cause:** the transport collapsed every TLS failure into `TLS_ERROR`, and `validateExternalRedirectChain` had no mapping for it, so certificate failures surfaced as `TEMPORARY_NETWORK_FAILURE`.
+- **Normalization:** `classifyTlsError()` in `scripts/lib/pinned-https-client.mjs` maps by Node/OpenSSL error code, never message text: certificate codes (`ERR_TLS_CERT_ALTNAME_INVALID`, `CERT_HAS_EXPIRED`, `CERT_NOT_YET_VALID`, `DEPTH_ZERO_SELF_SIGNED_CERT`, `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, `UNABLE_TO_GET_ISSUER_CERT(_LOCALLY)`, `CERT_UNTRUSTED`, `INVALID_CA`, …) → `TLS_CERTIFICATE_ERROR`; TCP reset/abort codes (`ECONNRESET`, `EPIPE`, …) surfacing during the handshake → `NETWORK_ERROR`; everything else → `TLS_HANDSHAKE_FAILURE`. The raw code is preserved as `tlsErrorCode`. An `authorizationError` is itself a certificate verdict.
+- **Policy mapping:** `TLS_CERTIFICATE_ERROR` and `TLS_HANDSHAKE_FAILURE` are first-class `HttpAuditClassification` values; legacy `TLS_ERROR` maps to `TLS_HANDSHAKE_FAILURE`. Certificate/handshake failure remains a hard failure with no candidate-IP retry and no insecure fallback; `rejectUnauthorized: true` unchanged.
+- **Chain-level proof:** real local TLS servers through `validateExternalRedirectChain` — valid SAN → `VALID_TRUSTED`; wrong SAN, untrusted CA, invalid chain (leaf signed by an unpresented intermediate) and expired certificate → `TLS_CERTIFICATE_ERROR` with zero HTTP requests and the socket observed closed; TCP refused and reset-before-TLS → `TEMPORARY_NETWORK_FAILURE`; peer mismatch → `INVALID_TARGET` with zero bytes.
+
+## F-02 — DNS Cancellation Race — `CONFIRMED FIXED` / `TESTED`
+- **Root cause:** two timers raced — the hop deadline in `redirectPolicy.ts` and the resolver cancel timer in `audit-source-links.mjs`. A raw cancellation rejection (`ECANCELLED`) could win and be classified as a generic network failure instead of `TIMEOUT`.
+- **Single deadline authority:** `validateExternalRedirectChain` alone classifies expiry. Deadline cancellation (typed `DNS_TIMEOUT`, `ETIMEOUT`, raw `ECANCELLED` at/after budget expiry, or any error surfacing after the budget) → `TIMEOUT`; caller abort → `REQUEST_ABORTED`; the audit resolver types its cancellation at the source (`DNS_TIMEOUT` vs `REQUEST_ABORTED`) so it cannot win the race with an ambiguous error. Late resolver outcomes are discarded by the race and never reach the pinned transport; settlement is exactly once; there is no `dns.lookup` fallback anywhere in the audit path.
+- **Caller abort:** `validateExternalRedirectChain` accepts an `AbortSignal`, forwards it to the resolver and the pinned transport, and classifies abort during DNS as `REQUEST_ABORTED`.
+- **DNS error mapping:** `ENOTFOUND` → `DNS_NOT_FOUND`; `ENODATA`/empty answer → `DNS_NO_RECORD`; `ESERVFAIL`/`EREFUSED`/`ECONNREFUSED` → `DNS_SERVER_FAILURE`; malformed/private answers remain `INVALID_TARGET`; DNS failure alone never proves a target unsafe.
+- **Race tests:** deadline-wins, cancellation-wins (`ECANCELLED`/`DNS_TIMEOUT`/`ETIMEOUT` at the deadline), completes-just-before-deadline with remaining budget, late valid answer discarded with zero dials, late rejection discarded, caller abort, server-error matrix, no-fallback spies. A blackhole UDP DNS server proves the audit resolver queries A+AAAA in parallel under one budget, cancels both together, and types deadline vs abort cancellation.
+
+## Regression
+- Previous suite: 725 tests. Fifth pass adds 10 (5 policy-level in `tests/redirect-security.test.mjs`, 5 transport/chain/resolver in `tests/pinned-transport-security.test.mjs`): **735 total**, targeted security files 34/34.
+- All fourth-pass safeguards unchanged: peer verification before HTTP, global deadline, bounded complete responses, `2001::/23` rejection, redirect policy, allowlist.
+
+## Branch Synchronization
+- Old PR base: `f3ae1889cbdb1ea0c7838a81ea98222f8cf55227`. New `origin/main`: `a566d07f229c8708c3e4a92e78b213017bc144e7`, which is the PR #115 merge commit.
+- Strategy: merge `origin/main` into the PR branch (no rebase, no force push, published history preserved), executed server-side via GitHub's update-branch so the merge commit has both parents.
+- PR #115 touched only `index.html` and `src/index.css`; no overlap with this branch's files, so no conflicts were expected or encountered. Its changes are retained verbatim.
+
+## Residual Risks
+- `PARTIALLY VERIFIED`: certificate-code coverage depends on Node/OpenSSL surfacing a recognized code; an unrecognized certificate failure without `authorizationError` would classify as `TLS_HANDSHAKE_FAILURE` (still a hard TLS failure, never network failure or success).
+- Previous residual risks (browser post-click redirects, `2001::/23` anycast rejection, non-pinned fetch fallback, missing `engines` field) are unchanged.

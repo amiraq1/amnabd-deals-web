@@ -8,6 +8,11 @@ export type HttpAuditClassification =
   | 'ACCESS_DENIED'
   | 'RATE_LIMITED'
   | 'TEMPORARY_NETWORK_FAILURE'
+  | 'DNS_NOT_FOUND'
+  | 'DNS_NO_RECORD'
+  | 'DNS_SERVER_FAILURE'
+  | 'TLS_CERTIFICATE_ERROR'
+  | 'TLS_HANDSHAKE_FAILURE'
   | 'REDIRECT_REQUIRES_REVIEW'
   | 'HTTP_DOWNGRADE'
   | 'REDIRECT_UNTRUSTED'
@@ -29,9 +34,17 @@ export interface DnsRecord {
   family: 4 | 6;
 }
 
-// The resolver receives the hop's remaining deadline budget and should
-// cancel its underlying query when it expires (see audit-source-links).
-export type DnsResolver = (hostname: string, timeoutMs?: number) => Promise<DnsRecord[]>;
+// The resolver receives the hop's remaining deadline budget and the
+// caller's abort signal, and must cancel its underlying query when
+// either fires (see audit-source-links). Classification of the outcome
+// stays with validateExternalRedirectChain, the single deadline
+// authority: a cancellation caused by the deadline is TIMEOUT, a
+// cancellation caused by the caller is REQUEST_ABORTED.
+export type DnsResolver = (
+  hostname: string,
+  timeoutMs?: number,
+  signal?: AbortSignal
+) => Promise<DnsRecord[]>;
 
 export interface PinnedTransportRequest {
   url: string;
@@ -39,6 +52,7 @@ export interface PinnedTransportRequest {
   method: 'HEAD' | 'GET';
   timeoutMs: number;
   maxResponseBytes: number;
+  signal?: AbortSignal;
 }
 
 export interface PinnedTransportResponse {
@@ -57,6 +71,7 @@ export interface RedirectValidationOptions {
   maxRedirects?: number;
   timeoutMs?: number;
   maxResponseBytes?: number;
+  signal?: AbortSignal;
 }
 
 export interface RedirectValidationResult {
@@ -258,6 +273,33 @@ function readHeaderValue(
   return undefined;
 }
 
+// Map a resolver failure to its classification using the error code,
+// never message text. Deadline/caller cancellation are decided by the
+// caller of this helper (single deadline authority), not here.
+function mapDnsError(error: unknown): { classification: HttpAuditClassification; reason: string } {
+  const code = (error as { code?: string } | null)?.code;
+  switch (code) {
+    case 'ENOTFOUND':
+      return { classification: 'DNS_NOT_FOUND', reason: 'dns_not_found' };
+    case 'ENODATA':
+      return { classification: 'DNS_NO_RECORD', reason: 'dns_no_record' };
+    case 'ESERVFAIL':
+    case 'EREFUSED':
+    case 'ECONNREFUSED':
+      return { classification: 'DNS_SERVER_FAILURE', reason: `dns_server_failure:${code}` };
+    case 'ETIMEOUT':
+    case 'DNS_TIMEOUT':
+      return { classification: 'TIMEOUT', reason: 'dns_timeout' };
+    case 'REQUEST_ABORTED':
+      return { classification: 'REQUEST_ABORTED', reason: 'request_aborted' };
+    default:
+      return {
+        classification: 'TEMPORARY_NETWORK_FAILURE',
+        reason: `dns_error:${error instanceof Error ? error.message : String(error)}`,
+      };
+  }
+}
+
 export async function validateExternalRedirectChain(
   initialUrl: string,
   options: RedirectValidationOptions = {}
@@ -303,59 +345,85 @@ export async function validateExternalRedirectChain(
     // fallback share the same budget; it is never renewed mid-hop.
     const hopDeadlineAt = Date.now() + timeoutMs;
     const remainingMs = () => hopDeadlineAt - Date.now();
-    const hopTimeout = (reason: string): RedirectValidationResult => ({
+    const hopResult = (
+      classification: HttpAuditClassification,
+      reason: string
+    ): RedirectValidationResult => ({
       initialUrl,
       finalUrl: currentUrl,
       finalHost: currentHost,
       httpStatus: null,
-      classification: 'TIMEOUT',
+      classification,
       chain,
       reason,
     });
+    const hopTimeout = (reason: string) => hopResult('TIMEOUT', reason);
+
+    if (options.signal?.aborted) {
+      return hopResult('REQUEST_ABORTED', 'request_aborted');
+    }
 
     if (options.resolveDns) {
+      // DNS lifecycle (F-02): this hop deadline is the single authority
+      // for classifying expiry. The resolver only cancels its query;
+      // whether that cancellation means TIMEOUT or REQUEST_ABORTED is
+      // decided here from deadline/abort state, so a cancellation error
+      // racing the deadline can never become a generic network failure.
+      // Late resolver outcomes after settlement are discarded by the
+      // race and never reach the pinned transport.
       let records: DnsRecord[];
       let dnsTimer: ReturnType<typeof setTimeout> | undefined;
+      let onAbort: (() => void) | undefined;
       try {
-        // Race the resolver against the hop deadline. The audit CLI's
-        // resolver also cancels its underlying query on expiry; a late
-        // result from any other resolver is discarded, never dialed.
         records = await Promise.race([
-          options.resolveDns(currentHost, Math.max(1, remainingMs())),
+          options.resolveDns(currentHost, Math.max(1, remainingMs()), options.signal),
           new Promise<never>((_resolve, reject) => {
             dnsTimer = setTimeout(() => {
               const err = new Error('DNS resolution timed out') as Error & { code?: string };
               err.code = 'DNS_TIMEOUT';
               reject(err);
             }, Math.max(1, remainingMs()));
+            if (options.signal) {
+              onAbort = () => {
+                const err = new Error('Request aborted by caller') as Error & { code?: string };
+                err.code = 'REQUEST_ABORTED';
+                reject(err);
+              };
+              options.signal.addEventListener('abort', onAbort, { once: true });
+            }
           }),
         ]);
       } catch (error) {
-        if ((error as { code?: string } | null)?.code === 'DNS_TIMEOUT') {
+        const code = (error as { code?: string } | null)?.code;
+        // Caller abort wins only if it actually happened; a deadline
+        // cancellation (typed DNS_TIMEOUT, raw ECANCELLED from a
+        // resolver, or any error surfacing after the budget expired)
+        // is TIMEOUT, never TEMPORARY_NETWORK_FAILURE.
+        if (options.signal?.aborted || code === 'REQUEST_ABORTED') {
+          return hopResult('REQUEST_ABORTED', 'request_aborted');
+        }
+        if (code === 'DNS_TIMEOUT' || code === 'ETIMEOUT' || remainingMs() <= 0) {
           return hopTimeout('dns_timeout');
         }
-        return {
-          initialUrl,
-          finalUrl: currentUrl,
-          finalHost: currentHost,
-          httpStatus: null,
-          classification: 'TEMPORARY_NETWORK_FAILURE',
-          chain,
-          reason: `dns_error:${error instanceof Error ? error.message : String(error)}`,
-        };
+        if (code === 'ECANCELLED') {
+          // Cancelled without deadline or caller abort: the resolver
+          // was torn down externally; treat as abort, not network.
+          return hopResult('REQUEST_ABORTED', 'dns_cancelled');
+        }
+        const mapped = mapDnsError(error);
+        return hopResult(mapped.classification, mapped.reason);
       } finally {
         if (dnsTimer) clearTimeout(dnsTimer);
+        if (options.signal && onAbort) {
+          options.signal.removeEventListener('abort', onAbort);
+        }
+      }
+      if (remainingMs() <= 0) {
+        // Resolved, but too late to dial within the hop budget.
+        return hopTimeout('dns_timeout');
       }
       if (!Array.isArray(records) || records.length === 0) {
-        return {
-          initialUrl,
-          finalUrl: currentUrl,
-          finalHost: currentHost,
-          httpStatus: null,
-          classification: 'TEMPORARY_NETWORK_FAILURE',
-          chain,
-          reason: 'dns_empty',
-        };
+        return hopResult('DNS_NO_RECORD', 'dns_empty');
       }
       for (const rec of records) {
         if (
@@ -391,6 +459,7 @@ export async function validateExternalRedirectChain(
           method: 'HEAD',
           timeoutMs: remainingMs(),
           maxResponseBytes,
+          signal: options.signal,
         });
         if (pinnedRes.status === 400 || pinnedRes.status === 405 || pinnedRes.status === 501) {
           if (remainingMs() <= 0) return hopTimeout('request_timeout');
@@ -400,6 +469,7 @@ export async function validateExternalRedirectChain(
             method: 'GET',
             timeoutMs: remainingMs(),
             maxResponseBytes,
+            signal: options.signal,
           });
         }
         const normalizedPeer = normalizePeerAddress(pinnedRes.peerAddress ?? '');
@@ -437,7 +507,9 @@ export async function validateExternalRedirectChain(
         if (
           errCode === 'INCOMPLETE_RESPONSE' ||
           errCode === 'RESPONSE_TOO_LARGE' ||
-          errCode === 'REQUEST_ABORTED'
+          errCode === 'REQUEST_ABORTED' ||
+          errCode === 'TLS_CERTIFICATE_ERROR' ||
+          errCode === 'TLS_HANDSHAKE_FAILURE'
         ) {
           return {
             initialUrl,
@@ -448,6 +520,9 @@ export async function validateExternalRedirectChain(
             chain,
             reason: `pinned_transport_${errCode.toLowerCase()}`,
           };
+        }
+        if (errCode === 'TLS_ERROR') {
+          return hopResult('TLS_HANDSHAKE_FAILURE', 'pinned_transport_tls_error');
         }
         return {
           initialUrl,

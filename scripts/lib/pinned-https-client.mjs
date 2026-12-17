@@ -21,11 +21,64 @@ import net from 'node:net';
 import tls from 'node:tls';
 
 export class PinnedTransportError extends Error {
-  constructor(code, message) {
+  constructor(code, message, details = {}) {
     super(message);
     this.name = 'PinnedTransportError';
     this.code = code;
+    // Underlying Node/OpenSSL error code, when one exists, so callers
+    // and reports can see the precise failure without parsing messages.
+    if (details.tlsErrorCode) this.tlsErrorCode = details.tlsErrorCode;
   }
+}
+
+// Node/OpenSSL codes that prove a certificate verification failure
+// (F-01). Anything else during the handshake is a protocol/transport
+// failure, not a certificate verdict.
+const TLS_CERTIFICATE_ERROR_CODES = new Set([
+  'ERR_TLS_CERT_ALTNAME_INVALID', // hostname / SAN mismatch
+  'CERT_HAS_EXPIRED',
+  'CERT_NOT_YET_VALID',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_GET_CRL',
+  'CERT_UNTRUSTED',
+  'CERT_REJECTED',
+  'CERT_SIGNATURE_FAILURE',
+  'CERT_CHAIN_TOO_LONG',
+  'INVALID_CA',
+  'INVALID_PURPOSE',
+  'ERR_TLS_CERT_SIGNATURE_ALGORITHM_UNSUPPORTED',
+]);
+
+// Normalize a raw TLS failure into TLS_CERTIFICATE_ERROR (certificate
+// evidence in the error code) or TLS_HANDSHAKE_FAILURE (everything
+// else). Never guesses certificate failure from message text alone.
+const TCP_RESET_ERROR_CODES = new Set([
+  'ECONNRESET',
+  'ECONNABORTED',
+  'EPIPE',
+  'ETIMEDOUT',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+]);
+
+export function classifyTlsError(err) {
+  const rawCode = typeof err?.code === 'string' ? err.code : undefined;
+  // A TCP reset/abort surfacing during the handshake is a network
+  // failure, not a TLS verdict; certificate codes are certificate
+  // failures; everything else is a handshake/protocol failure.
+  const code =
+    rawCode && TLS_CERTIFICATE_ERROR_CODES.has(rawCode)
+      ? 'TLS_CERTIFICATE_ERROR'
+      : rawCode && TCP_RESET_ERROR_CODES.has(rawCode)
+        ? 'NETWORK_ERROR'
+        : 'TLS_HANDSHAKE_FAILURE';
+  return new PinnedTransportError(code, err?.message ?? 'TLS handshake failed', {
+    tlsErrorCode: rawCode,
+  });
 }
 
 // Canonicalize an IP for peer comparison: lowercase, strip brackets/zone,
@@ -318,19 +371,33 @@ export function pinnedHttpsRequest({
           activeSocket = tlsSocket;
 
           tlsSocket.once('error', (err) => {
-            fail(new PinnedTransportError('TLS_ERROR', err.message));
+            fail(classifyTlsError(err));
           });
           tlsSocket.once('close', () => {
             if (!stageSettled) {
-              fail(new PinnedTransportError('TLS_ERROR', 'TLS connection closed during handshake'));
+              fail(
+                new PinnedTransportError(
+                  'TLS_HANDSHAKE_FAILURE',
+                  'TLS connection closed during handshake'
+                )
+              );
             }
           });
           tlsSocket.once('secureConnect', () => {
             if (stageSettled) return;
             try {
               if (!tlsSocket.authorized) {
-                const reason = tlsSocket.authorizationError?.message ?? 'certificate not authorized';
-                throw new PinnedTransportError('TLS_ERROR', `TLS authorization failed: ${reason}`);
+                const authError = tlsSocket.authorizationError;
+                const classified = classifyTlsError(
+                  authError ?? new Error('certificate not authorized')
+                );
+                // authorizationError is itself a certificate verdict
+                // from the TLS stack, even if its code is unrecognized.
+                throw new PinnedTransportError(
+                  'TLS_CERTIFICATE_ERROR',
+                  `TLS authorization failed: ${authError?.message ?? 'certificate not authorized'}`,
+                  { tlsErrorCode: classified.tlsErrorCode }
+                );
               }
               // Final peer check on the TLS socket before HTTP exists.
               verifyPeer(tlsSocket, record, 'tls-secure-connect');
@@ -360,7 +427,15 @@ export function pinnedHttpsRequest({
           if (settled) return; // deadline/abort already reported
           // Peer mismatch and TLS failures are hard security failures:
           // never fall through to another candidate after them.
-          if (err.code === 'PEER_IP_MISMATCH' || err.code === 'TLS_ERROR') throw err;
+          if (
+            err.code === 'PEER_IP_MISMATCH' ||
+            err.code === 'TLS_CERTIFICATE_ERROR' ||
+            err.code === 'TLS_HANDSHAKE_FAILURE'
+          ) {
+            // Hard security failure: never try another pinned IP as a
+            // way around a TLS or peer verdict.
+            throw err;
+          }
           lastNetworkError = err; // e.g. ECONNREFUSED: try next pinned IP
         }
       }

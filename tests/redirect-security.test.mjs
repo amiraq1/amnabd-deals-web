@@ -163,7 +163,7 @@ test('Test E & Real Socket: pinnedHttpsRequest dials pinned IP and sends origina
           port,
           timeoutMs: 2000,
         }),
-      (err) => err instanceof PinnedTransportError && err.code === 'TLS_ERROR'
+      (err) => err instanceof PinnedTransportError && err.code === 'NETWORK_ERROR'
     );
     // Verify the raw TLS ClientHello bytes sent to 127.0.0.1 contain SNI = "supabase.com"
     assert.ok(
@@ -398,4 +398,154 @@ test('SEC-08: HEAD and GET fallback share one hop deadline (no renewal)', async 
     budgets[1].timeoutMs <= 60,
     `GET fallback budget ${budgets[1].timeoutMs}ms must be the remaining hop budget, not a fresh 120ms`
   );
+});
+
+// --- 5. Fifth pass F-01: TLS classification at policy level ---------------
+test('F-01: TLS certificate/handshake failures keep their own classification, never network failure', async () => {
+  for (const code of ['TLS_CERTIFICATE_ERROR', 'TLS_HANDSHAKE_FAILURE']) {
+    const res = await validateExternalRedirectChain('https://supabase.com/pricing', {
+      resolveDns: publicDns,
+      requireDnsPinning: true,
+      pinnedTransport: async () => {
+        throw new PinnedTransportError(code, code);
+      },
+    });
+    assert.equal(res.classification, code);
+    assert.notEqual(res.classification, 'TEMPORARY_NETWORK_FAILURE');
+    assert.notEqual(res.classification, 'VALID_TRUSTED');
+  }
+  // Legacy transport code still maps, as handshake failure.
+  const legacy = await validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: publicDns,
+    requireDnsPinning: true,
+    pinnedTransport: async () => {
+      throw new PinnedTransportError('TLS_ERROR', 'legacy');
+    },
+  });
+  assert.equal(legacy.classification, 'TLS_HANDSHAKE_FAILURE');
+});
+
+// --- 6. Fifth pass F-02: DNS cancellation race ----------------------------
+function dnsError(code) {
+  const err = new Error(code);
+  err.code = code;
+  return err;
+}
+
+test('F-02 A/B/D/G/H: deadline wins, cancellation wins, late answers discarded, exactly once, no fallback', async () => {
+  // A: resolver never settles; deadline must classify TIMEOUT and the
+  // transport/fetch fallbacks must never run.
+  let transportCalls = 0;
+  let fetchCalls = 0;
+  const resA = await validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: () => new Promise(() => {}),
+    requireDnsPinning: true,
+    timeoutMs: 40,
+    pinnedTransport: async () => { transportCalls += 1; throw new Error('must not dial'); },
+    fetchImpl: async () => { fetchCalls += 1; throw new Error('must not fetch'); },
+  });
+  assert.equal(resA.classification, 'TIMEOUT');
+  assert.equal(resA.reason, 'dns_timeout');
+  assert.equal(transportCalls, 0);
+  assert.equal(fetchCalls, 0);
+
+  // B: resolver cancellation error lands at the deadline and beats the
+  // policy timer: still TIMEOUT, never TEMPORARY_NETWORK_FAILURE.
+  for (const code of ['ECANCELLED', 'DNS_TIMEOUT', 'ETIMEOUT']) {
+    const resB = await validateExternalRedirectChain('https://supabase.com/pricing', {
+      resolveDns: (_host, budgetMs) =>
+        new Promise((_resolve, reject) => setTimeout(() => reject(dnsError(code)), budgetMs)),
+      requireDnsPinning: true,
+      timeoutMs: 40,
+      pinnedTransport: async () => { throw new Error('must not dial'); },
+    });
+    assert.equal(resB.classification, 'TIMEOUT', `${code} at deadline must be TIMEOUT`);
+  }
+
+  // D+G: late valid answer after the deadline is discarded; a late
+  // rejection likewise changes nothing and crashes nothing.
+  let lateTransportCalls = 0;
+  const resD = await validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: () =>
+      new Promise((resolve) => setTimeout(() => resolve([{ address: '93.184.216.34', family: 4 }]), 90)),
+    requireDnsPinning: true,
+    timeoutMs: 40,
+    pinnedTransport: async () => { lateTransportCalls += 1; throw new Error('must not dial'); },
+  });
+  assert.equal(resD.classification, 'TIMEOUT');
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(lateTransportCalls, 0, 'late DNS answer must never initiate a connection');
+
+  const resLateReject = await validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: () =>
+      new Promise((_resolve, reject) => setTimeout(() => reject(dnsError('ESERVFAIL')), 90)),
+    requireDnsPinning: true,
+    timeoutMs: 40,
+    pinnedTransport: async () => { throw new Error('must not dial'); },
+  });
+  assert.equal(resLateReject.classification, 'TIMEOUT');
+  await new Promise((r) => setTimeout(r, 120));
+});
+
+test('F-02 C: resolver completing just before the deadline proceeds with the remaining budget', async () => {
+  let transportBudget = null;
+  const res = await validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: () =>
+      new Promise((resolve) => setTimeout(() => resolve([{ address: '93.184.216.34', family: 4 }]), 60)),
+    requireDnsPinning: true,
+    timeoutMs: 250,
+    pinnedTransport: async ({ timeoutMs }) => {
+      transportBudget = timeoutMs;
+      return { status: 200, headers: {}, peerAddress: '93.184.216.34' };
+    },
+  });
+  assert.equal(res.classification, 'VALID_TRUSTED');
+  assert.ok(transportBudget !== null && transportBudget <= 200 && transportBudget > 0,
+    `transport budget ${transportBudget}ms must be the remaining hop budget`);
+});
+
+test('F-02 E: caller abort during DNS is REQUEST_ABORTED, signal reaches the resolver, no dial', async () => {
+  const controller = new AbortController();
+  let resolverSignal = null;
+  let transportCalls = 0;
+  const pending = validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: (_host, _budgetMs, signal) => {
+      resolverSignal = signal;
+      return new Promise(() => {});
+    },
+    requireDnsPinning: true,
+    timeoutMs: 5000,
+    signal: controller.signal,
+    pinnedTransport: async () => { transportCalls += 1; throw new Error('must not dial'); },
+  });
+  await new Promise((r) => setTimeout(r, 30));
+  controller.abort();
+  const res = await pending;
+  assert.equal(res.classification, 'REQUEST_ABORTED');
+  assert.equal(resolverSignal, controller.signal);
+  assert.equal(transportCalls, 0);
+});
+
+test('F-02 F: DNS server/absence errors map to precise classifications', async () => {
+  const cases = [
+    ['ENOTFOUND', 'DNS_NOT_FOUND'],
+    ['ENODATA', 'DNS_NO_RECORD'],
+    ['ESERVFAIL', 'DNS_SERVER_FAILURE'],
+    ['ECONNREFUSED', 'DNS_SERVER_FAILURE'],
+  ];
+  for (const [code, expected] of cases) {
+    const res = await validateExternalRedirectChain('https://supabase.com/pricing', {
+      resolveDns: async () => { throw dnsError(code); },
+      requireDnsPinning: true,
+      pinnedTransport: async () => { throw new Error('must not dial'); },
+    });
+    assert.equal(res.classification, expected, `${code} -> ${expected}`);
+    assert.notEqual(res.classification, 'INVALID_TARGET');
+  }
+  const empty = await validateExternalRedirectChain('https://supabase.com/pricing', {
+    resolveDns: async () => [],
+    requireDnsPinning: true,
+    pinnedTransport: async () => { throw new Error('must not dial'); },
+  });
+  assert.equal(empty.classification, 'DNS_NO_RECORD');
 });

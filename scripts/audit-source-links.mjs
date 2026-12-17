@@ -31,21 +31,46 @@ async function loadRedirectPolicy() {
   return { mod, cleanup: () => rmSync(out, { recursive: true, force: true }) };
 }
 
-// Resolve A + AAAA with a cancellable resolver bounded by the hop
-// deadline (SEC-08). dns.lookup/getaddrinfo offers no cancellation, so
-// this uses dns.Resolver: on expiry the outstanding queries are
-// cancelled via resolver.cancel(). Deliberate side effect: /etc/hosts
-// and search domains are bypassed, which is correct for auditing
-// public provider domains and removes a local hosts-file influence.
-async function resolveDnsAll(hostname, timeoutMs = 8000) {
+// Resolve A + AAAA in parallel under one budget with a cancellable
+// resolver (SEC-08/F-02). dns.lookup/getaddrinfo offers no
+// cancellation, so this uses dns.Resolver. Deliberate side effect:
+// /etc/hosts and search domains are bypassed, which is correct for
+// auditing public provider domains.
+//
+// Cancellation is typed at the source so it can never race the hop
+// deadline into a generic network failure: deadline expiry rejects
+// with code DNS_TIMEOUT, caller abort with REQUEST_ABORTED. The final
+// classification authority remains validateExternalRedirectChain.
+export async function resolveDnsAll(hostname, timeoutMs = 8000, signal, _serversForTest) {
   const budgetMs = Math.max(1, Math.floor(timeoutMs));
   const resolver = new Resolver({ timeout: budgetMs, tries: 1 });
-  const cancelTimer = setTimeout(() => resolver.cancel(), budgetMs);
+  if (_serversForTest) resolver.setServers(_serversForTest);
+
+  let cancelReason = null; // 'deadline' | 'abort'
+  const cancel = (reason) => {
+    if (cancelReason) return;
+    cancelReason = reason;
+    resolver.cancel();
+  };
+  const cancelTimer = setTimeout(() => cancel('deadline'), budgetMs);
+  const onAbort = () => cancel('abort');
+  if (signal) {
+    if (signal.aborted) cancel('abort');
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+
   try {
     const [a, aaaa] = await Promise.allSettled([
       resolver.resolve4(hostname),
       resolver.resolve6(hostname),
     ]);
+    if (cancelReason) {
+      const err = new Error(
+        cancelReason === 'abort' ? 'DNS resolution aborted by caller' : 'DNS resolution timed out'
+      );
+      err.code = cancelReason === 'abort' ? 'REQUEST_ABORTED' : 'DNS_TIMEOUT';
+      throw err;
+    }
     const records = [
       ...(a.status === 'fulfilled' ? a.value.map((address) => ({ address, family: 4 })) : []),
       ...(aaaa.status === 'fulfilled' ? aaaa.value.map((address) => ({ address, family: 6 })) : []),
@@ -57,6 +82,7 @@ async function resolveDnsAll(hostname, timeoutMs = 8000) {
     return records;
   } finally {
     clearTimeout(cancelTimer);
+    if (signal) signal.removeEventListener('abort', onAbort);
   }
 }
 

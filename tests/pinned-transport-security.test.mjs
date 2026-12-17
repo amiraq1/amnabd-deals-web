@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-const { normalizePeerIp, pinnedHttpsRequest, PinnedTransportError } = await import(
+const { classifyTlsError, normalizePeerIp, pinnedHttpsRequest, PinnedTransportError } = await import(
   pathToFileURL(join(process.cwd(), 'scripts/lib/pinned-https-client.mjs')).href
 );
 
@@ -26,6 +26,7 @@ let goodCert; // SAN supabase.com, signed by test CA
 let wrongHostCert; // SAN other.example, signed by test CA
 let untrustedCert; // SAN supabase.com, signed by a different CA
 let expiredCert; // SAN supabase.com, notAfter == generation time
+let invalidChainCert; // leaf signed by an intermediate the server never presents
 
 function openssl(args) {
   execFileSync('openssl', args, { cwd: certDir, stdio: 'pipe' });
@@ -69,6 +70,14 @@ before(() => {
   // -days 0 sets notAfter to generation time; the expired test waits
   // past that second before connecting.
   expiredCert = makeServerCert('expired', HOST, 'ca', '0');
+  // Intermediate CA signed by the test root; leaf signed by the
+  // intermediate, but the server presents only the leaf, so chain
+  // building to the trusted root must fail.
+  makeKey('intermediate');
+  openssl(['req', '-new', '-key', 'intermediate.key', '-out', 'intermediate.csr', '-subj', '/CN=intermediate test CA']);
+  writeFileSync(join(certDir, 'intermediate.ext'), 'basicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\n');
+  openssl(['x509', '-req', '-in', 'intermediate.csr', '-CA', 'ca.crt', '-CAkey', 'ca.key', '-CAcreateserial', '-out', 'intermediate.crt', '-days', '2', '-extfile', 'intermediate.ext']);
+  invalidChainCert = makeServerCert('invalid-chain', HOST, 'intermediate');
 });
 
 after(() => {
@@ -77,15 +86,18 @@ after(() => {
 
 // Start an HTTPS server, tracking SNI, requests and socket closure.
 async function startHttps(handler, cert = goodCert) {
-  const state = { sni: [], requests: [], sockets: new Set(), closedSockets: 0 };
+  const state = { sni: [], requests: [], sockets: new Set(), closedSockets: 0, connections: 0 };
   const server = https.createServer({ key: cert.key, cert: cert.cert }, (req, res) => {
     state.requests.push({ method: req.method, url: req.url, headers: req.headers });
     handler(req, res);
   });
-  server.on('secureConnection', (socket) => {
-    state.sni.push(socket.servername);
+  server.on('connection', (socket) => {
+    state.connections += 1;
     state.sockets.add(socket);
     socket.on('close', () => { state.closedSockets += 1; });
+  });
+  server.on('secureConnection', (socket) => {
+    state.sni.push(socket.servername);
   });
   server.on('tlsClientError', () => {});
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -185,12 +197,12 @@ test('SEC-09/TLS: full handshake with valid SAN, correct SNI and Host, verified 
 });
 
 test('TLS: wrong-host SAN, untrusted CA and expired certificates are rejected with zero HTTP requests', async () => {
-  for (const cert of [wrongHostCert, untrustedCert]) {
+  for (const cert of [wrongHostCert, untrustedCert, invalidChainCert]) {
     const server = await startHttps((req, res) => res.end('must not be reached'), cert);
     try {
       await assert.rejects(
         () => requestTo(server.port),
-        (err) => err instanceof PinnedTransportError && err.code === 'TLS_ERROR'
+        (err) => err instanceof PinnedTransportError && err.code === 'TLS_CERTIFICATE_ERROR'
       );
       assert.equal(server.requests.length, 0, 'no HTTP request may be sent when TLS verification fails');
     } finally {
@@ -203,7 +215,7 @@ test('TLS: wrong-host SAN, untrusted CA and expired certificates are rejected wi
   try {
     await assert.rejects(
       () => requestTo(server.port),
-      (err) => err instanceof PinnedTransportError && err.code === 'TLS_ERROR'
+      (err) => err instanceof PinnedTransportError && err.code === 'TLS_CERTIFICATE_ERROR'
     );
     assert.equal(server.requests.length, 0);
   } finally {
@@ -410,5 +422,195 @@ test('SEC-10: declared Content-Length, actual body and Range-ignoring bodies ove
     await waitFor(() => chunked.closedSockets >= 1);
   } finally {
     await chunked.close();
+  }
+});
+
+// --- Fifth pass F-01/F-02: chain-level classification + DNS lifecycle ----
+const { validateExternalRedirectChain } = await import(
+  pathToFileURL(join(process.env.AMN_TEST_BUILD_DIR, 'src/lib/redirectPolicy.js')).href
+);
+const { resolveDnsAll } = await import(
+  pathToFileURL(join(process.cwd(), 'scripts/audit-source-links.mjs')).href
+);
+
+// Real pinned transport against the local TLS server, adapted to the
+// policy layer: DNS reports a public IP (loopback records would be
+// rejected by IP policy, correctly), the wrapper dials loopback with
+// the test CA and reports the public peer back. TLS, peer checks and
+// classification all run for real.
+function chainTransport(port, overrides = {}) {
+  return async ({ url, method, timeoutMs, maxResponseBytes, signal }) => {
+    const res = await pinnedHttpsRequest({
+      url,
+      pinnedRecords: loopback,
+      method,
+      timeoutMs,
+      maxResponseBytes,
+      signal,
+      port,
+      ca: caPem,
+      ...overrides,
+    });
+    return { ...res, peerAddress: '93.184.216.34' };
+  };
+}
+
+const publicDnsChain = async () => [{ address: '93.184.216.34', family: 4 }];
+
+test('F-01 chain: valid SAN is VALID_TRUSTED; certificate failures are TLS_CERTIFICATE_ERROR end to end', async () => {
+  const good = await startHttps((req, res) => {
+    res.writeHead(200, { 'content-length': '0' });
+    res.end();
+  });
+  try {
+    const res = await validateExternalRedirectChain(`https://${HOST}/pricing`, {
+      resolveDns: publicDnsChain,
+      requireDnsPinning: true,
+      pinnedTransport: chainTransport(good.port),
+    });
+    assert.equal(res.classification, 'VALID_TRUSTED');
+  } finally {
+    await good.close();
+  }
+
+  await new Promise((r) => setTimeout(r, 1100)); // past expiredCert notAfter
+  for (const cert of [wrongHostCert, untrustedCert, invalidChainCert, expiredCert]) {
+    const server = await startHttps((req, res) => res.end('must not be reached'), cert);
+    try {
+      const res = await validateExternalRedirectChain(`https://${HOST}/pricing`, {
+        resolveDns: publicDnsChain,
+        requireDnsPinning: true,
+        pinnedTransport: chainTransport(server.port),
+      });
+      assert.equal(res.classification, 'TLS_CERTIFICATE_ERROR');
+      assert.notEqual(res.classification, 'TEMPORARY_NETWORK_FAILURE');
+      assert.equal(server.requests.length, 0, 'zero HTTP requests after TLS certificate failure');
+      await waitFor(() => server.closedSockets >= 1);
+    } finally {
+      await server.close();
+    }
+  }
+});
+
+test('F-01 chain: TCP refused and reset-before-TLS are TEMPORARY_NETWORK_FAILURE; peer mismatch is INVALID_TARGET', async () => {
+  const probe = await startRawTcp();
+  const closedPort = probe.port;
+  await probe.close();
+  const refused = await validateExternalRedirectChain(`https://${HOST}/pricing`, {
+    resolveDns: publicDnsChain,
+    requireDnsPinning: true,
+    pinnedTransport: chainTransport(closedPort),
+  });
+  assert.equal(refused.classification, 'TEMPORARY_NETWORK_FAILURE');
+
+  const resetter = await startRawTcp((socket) => socket.destroy());
+  try {
+    const reset = await validateExternalRedirectChain(`https://${HOST}/pricing`, {
+      resolveDns: publicDnsChain,
+      requireDnsPinning: true,
+      pinnedTransport: chainTransport(resetter.port),
+    });
+    assert.equal(reset.classification, 'TEMPORARY_NETWORK_FAILURE');
+  } finally {
+    await resetter.close();
+  }
+
+  const mismatchServer = await startRawTcp();
+  try {
+    const mismatch = await validateExternalRedirectChain(`https://${HOST}/pricing`, {
+      resolveDns: publicDnsChain,
+      requireDnsPinning: true,
+      pinnedTransport: async ({ url, method, timeoutMs, maxResponseBytes, signal }) =>
+        pinnedHttpsRequest({
+          url,
+          pinnedRecords: [{ address: '93.184.216.34', family: 4 }],
+          method,
+          timeoutMs,
+          maxResponseBytes,
+          signal,
+          port: mismatchServer.port,
+          ca: caPem,
+          _createTcpConnectionForTest: ({ port }) => net.connect({ host: '127.0.0.1', port, family: 4 }),
+        }),
+    });
+    assert.equal(mismatch.classification, 'INVALID_TARGET');
+    assert.equal(mismatchServer.bytes, 0);
+  } finally {
+    await mismatchServer.close();
+  }
+});
+
+test('F-01: certificate failure is a hard failure with no retry on the next pinned IP', async () => {
+  const server = await startHttps((req, res) => res.end('must not be reached'), wrongHostCert);
+  try {
+    await assert.rejects(
+      () =>
+        requestTo(server.port, {
+          pinnedRecords: [
+            { address: '127.0.0.1', family: 4 },
+            { address: '127.0.0.1', family: 4 },
+          ],
+        }),
+      (err) => err.code === 'TLS_CERTIFICATE_ERROR' && err.tlsErrorCode === 'ERR_TLS_CERT_ALTNAME_INVALID'
+    );
+    // Dedupe collapses the duplicate record; use distinct loopback
+    // aliases to prove no second connection is attempted either way.
+    const before = server.connections;
+    await assert.rejects(
+      () =>
+        pinnedHttpsRequest({
+          url: `https://${HOST}/pricing`,
+          pinnedRecords: [
+            { address: '127.0.0.1', family: 4 },
+            { address: '127.0.0.2', family: 4 },
+          ],
+          port: server.port,
+          ca: caPem,
+          timeoutMs: 3000,
+          _createTcpConnectionForTest: ({ port }) => net.connect({ host: '127.0.0.1', port, family: 4 }),
+        }),
+      (err) => err.code === 'TLS_CERTIFICATE_ERROR'
+    );
+    assert.equal(server.connections, before + 1, 'exactly one TLS attempt; no unsafe retry');
+    assert.equal(server.requests.length, 0);
+  } finally {
+    await server.close();
+  }
+});
+
+test('F-01: classifyTlsError distinguishes certificate, reset and protocol failures by code', () => {
+  const withCode = (code) => Object.assign(new Error(code), { code });
+  assert.equal(classifyTlsError(withCode('CERT_HAS_EXPIRED')).code, 'TLS_CERTIFICATE_ERROR');
+  assert.equal(classifyTlsError(withCode('ERR_TLS_CERT_ALTNAME_INVALID')).code, 'TLS_CERTIFICATE_ERROR');
+  assert.equal(classifyTlsError(withCode('UNABLE_TO_VERIFY_LEAF_SIGNATURE')).code, 'TLS_CERTIFICATE_ERROR');
+  assert.equal(classifyTlsError(withCode('ECONNRESET')).code, 'NETWORK_ERROR');
+  assert.equal(classifyTlsError(withCode('EPROTO')).code, 'TLS_HANDSHAKE_FAILURE');
+  assert.equal(classifyTlsError(new Error('no code')).code, 'TLS_HANDSHAKE_FAILURE');
+  assert.equal(classifyTlsError(withCode('CERT_HAS_EXPIRED')).tlsErrorCode, 'CERT_HAS_EXPIRED');
+});
+
+test('F-02: audit resolver cancels A+AAAA together at one deadline and types the cancellation', async () => {
+  const { createSocket } = await import('node:dgram');
+  const udp = createSocket('udp4');
+  let queries = 0;
+  udp.on('message', () => { queries += 1; /* blackhole: never reply */ });
+  await new Promise((resolve) => udp.bind(0, '127.0.0.1', resolve));
+  const server = `127.0.0.1:${udp.address().port}`;
+  try {
+    const started = Date.now();
+    await assert.rejects(
+      () => resolveDnsAll(HOST, 200, undefined, [server]),
+      (err) => err.code === 'DNS_TIMEOUT'
+    );
+    const elapsed = Date.now() - started;
+    assert.ok(elapsed >= 180 && elapsed < 1500, `one shared budget, elapsed ${elapsed}ms`);
+    assert.ok(queries >= 2, `A and AAAA both queried in parallel (saw ${queries})`);
+
+    const controller = new AbortController();
+    const pending = resolveDnsAll(HOST, 5000, controller.signal, [server]);
+    setTimeout(() => controller.abort(), 50);
+    await assert.rejects(() => pending, (err) => err.code === 'REQUEST_ABORTED');
+  } finally {
+    udp.close();
   }
 });
