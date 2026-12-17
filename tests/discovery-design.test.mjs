@@ -13,18 +13,27 @@ test('discovery paths reuse the existing filters exactly once, with accessible t
   assert.match(home, /aria-pressed=\{qf\.isActive\}/);
   assert.match(home, /disabled=\{qf\.count === 0 && !qf\.isActive\}/);
   assert.match(home, /onClick=\{qf\.onToggle\}/);
+  assert.match(home, /const noCardQuickFilter = quickFilterOptions\.find/);
+  assert.match(home, /qf\.key === 'noCard' \|\| qf\.key === 'endingSoon'/);
+  assert.match(home, /'بدون بطاقة'/);
   assert.match(home, /ابدأ بما يناسبك/);
   assert.match(home, /Find your starting point/);
-  assert.match(home, /grid-cols-2 gap-2\.5 lg:grid-cols-4/);
+  assert.match(home, /grid-cols-2 gap-2\.5 lg:grid-cols-3/);
   assert.match(home, /أدوات AI/);
-  assert.match(home, /سحابيات/);
-  assert.match(home, /'APIs'/);
+  assert.match(home, /'سحابة'/);
+  assert.match(home, /'API'/);
   assert.match(home, /visibleCategories\.map/);
   assert.match(home, /showAllCategories/);
+  assert.match(home, /sorted\.length\.toLocaleString\('ar-EG'\)/);
+  assert.match(home, /عروض الذكاء الاصطناعي والسحابة المجانية/);
 });
 
 test('spotlight is CSS-only, non-intercepting and keyboard/touch aware', () => {
   assert.match(card, /className=\{`deal-spotlight group/);
+  assert.match(card, /countryAvailability\(deal, 'Iraq'\)/);
+  assert.match(card, /'Iraq availability unconfirmed'/);
+  assert.match(card, /'Key condition or restriction'/);
+  assert.match(card, /'No credit card required'/);
   assert.match(css, /\.deal-spotlight::before\s*\{[^}]*pointer-events: none/s);
   assert.match(css, /\.deal-spotlight:focus-within::before/);
   assert.match(css, /@media \(hover: hover\) and \(pointer: fine\)/);

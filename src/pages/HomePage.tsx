@@ -482,12 +482,12 @@ export default function HomePage({
           },
           {
             key: 'cloud' as const,
-            label: lang === 'ar' ? 'سحابيات' : 'Cloud',
+            label: lang === 'ar' ? 'سحابة' : 'Cloud',
             candidates: ['cloud', 'سحابيات', 'استضافة وسحابيات'],
           },
           {
             key: 'apis' as const,
-            label: 'APIs',
+            label: 'API',
             candidates: [
               'api',
               'apis',
@@ -540,6 +540,7 @@ export default function HomePage({
       referenceNow,
     ],
   );
+  const noCardQuickFilter = quickFilterOptions.find((option) => option.key === 'noCard');
 
   // The spotlight is a prefix of the same list, never a separate review-date sort.
   const newestDeals = useMemo(
@@ -958,24 +959,14 @@ export default function HomePage({
         <div className="discovery-hero relative overflow-hidden rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-8">
           <div className="relative min-w-0">
             <h1 className="font-heading text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
-              {pick({
-                ar:
-                  overview.title ??
-                  'أرصدة وأدوات ذكاء اصطناعي مع روابط مصادرها',
-                en:
-                  config?.overview?.en?.title ??
-                  'AI Tool Deals, Credits & Benefits with Source Links',
-              })}
+              {lang === 'ar'
+                ? 'عروض الذكاء الاصطناعي والسحابة المجانية، وشروطها بمكان واحد'
+                : 'Free AI and cloud offers, with their terms in one place'}
             </h1>
-            <p className="mt-3 hidden max-w-2xl text-sm leading-relaxed text-stone-300 sm:block sm:text-base">
-              {pick({
-                ar:
-                  overview.subtitle ??
-                  'دليل يربطك بروابط المصادر لمنافع وحزم أدوات الذكاء الاصطناعي مع عرض شروط الأهلية والأدلة.',
-                en:
-                  config?.overview?.en?.subtitle ??
-                  'A documented directory linking you to source pages for AI benefits, with eligibility terms and evidence.',
-              })}
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-stone-300 sm:text-base">
+              {lang === 'ar'
+                ? 'قارن قيمة العرض واشتراط البطاقة وأهم القيود، وتحقّق من التوفر في العراق بحسب الأدلة الرسمية.'
+                : 'Compare offer value, card requirements and key terms, with Iraq availability based on official evidence.'}
             </p>
 
             <div className="mt-3.5 flex flex-wrap items-center gap-3 text-sm text-stone-300">
@@ -997,7 +988,7 @@ export default function HomePage({
               )}
             </div>
 
-            <div className="mt-5">
+            <div className="mt-5 flex flex-wrap items-center gap-3">
               <a
                 href="#deals-list"
                 onClick={(e) => {
@@ -1008,11 +999,28 @@ export default function HomePage({
                     target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
                   }
                 }}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface-overlay px-5 py-2.5 text-sm font-semibold text-stone-100 transition-colors hover:border-line-hover hover:bg-surface-overlay hover:text-ink"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-emerald-800 bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:border-emerald-700 hover:bg-emerald-700"
               >
                 <span className="tabular-nums">{ctaButtonLabel}</span>
-                <ArrowDown className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
+                <ArrowDown className="h-4 w-4 shrink-0 text-white" aria-hidden="true" />
               </a>
+              {noCardQuickFilter && (
+                <button
+                  type="button"
+                  aria-pressed={noCardQuickFilter.isActive}
+                  disabled={noCardQuickFilter.count === 0 && !noCardQuickFilter.isActive}
+                  onClick={noCardQuickFilter.onToggle}
+                  className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-control border px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    noCardQuickFilter.isActive
+                      ? 'border-emerald-700 bg-emerald-50 text-emerald-900'
+                      : 'border-line bg-surface-raised text-ink hover:border-line-hover'
+                  }`}
+                >
+                  <CreditCard aria-hidden="true" className="h-4 w-4" />
+                  <span>{lang === 'ar' ? 'بدون بطاقة' : 'No card required'}</span>
+                  <span className="tabular-nums">({noCardQuickFilter.count.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')})</span>
+                </button>
+              )}
             </div>
 
           <div className="mt-6 border-t border-line pt-5">
@@ -1025,23 +1033,18 @@ export default function HomePage({
                 : 'Quick paths to offers that fit your needs'}
             </p>
             <div
-              className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4"
+              className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-3"
               role="group"
               aria-label={lang === 'ar' ? 'فلاتر سريعة' : 'Quick filters'}
             >
               {quickFilterOptions.map((qf) => {
-                // Hide the urgency shortcut; retain the existing filter/state implementation untouched.
-                if (qf.key === 'endingSoon') return null;
+                if (qf.key === 'noCard' || qf.key === 'endingSoon') return null;
                 const Icon =
-                    qf.key === 'noCard'
-                      ? CreditCard
-                      : qf.key === 'aiTools'
-                        ? Sparkles
-                        : qf.key === 'cloud'
-                          ? Cloud
-                          : qf.key === 'apis'
-                            ? Braces
-                            : Clock;
+                  qf.key === 'aiTools'
+                    ? Sparkles
+                    : qf.key === 'cloud'
+                      ? Cloud
+                      : Braces;
                 const Arrow = lang === 'ar' ? ArrowUpLeft : ArrowUpRight;
                 return (
                   <button
@@ -1417,6 +1420,16 @@ export default function HomePage({
         )}
 
         {/* Categories Bar: صف أفقي قابل للتمرير على الجوال، ويلتف على الشاشات الأكبر */}
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-ink">
+            {lang === 'ar' ? 'الفئات' : 'Categories'}
+          </h2>
+          <p className="text-sm text-stone-400" role="status" aria-live="polite">
+            {lang === 'ar'
+              ? `${sorted.length.toLocaleString('ar-EG')} من ${deals.length.toLocaleString('ar-EG')} عرض`
+              : `${sorted.length} of ${deals.length} offers`}
+          </p>
+        </div>
         <div
           role="group"
           aria-label={lang === 'ar' ? 'فئات العروض' : 'Deal categories'}
@@ -1693,16 +1706,7 @@ export default function HomePage({
               : 'UTC reference. Upcoming exact times first, then calendar dates, past records, and unknowns.'}
           </p>
         )}
-        <div className="flex items-center justify-between">
-          <p
-            className="text-sm text-stone-400"
-            role="status"
-            aria-live="polite"
-          >
-            {lang === 'ar'
-              ? `${sorted.length.toLocaleString('ar-EG')} عرض من أصل ${deals.length.toLocaleString('ar-EG')}`
-              : `${sorted.length} of ${deals.length} offers`}
-          </p>
+        <div className="flex items-center justify-end">
           {hasAnyActiveFilter && (
             <button
               type="button"
