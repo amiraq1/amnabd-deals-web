@@ -187,9 +187,10 @@ test('CSP keeps external sources scoped and audited surfaces avoid remote assets
     read('src/components/OfferFacts.tsx'),
     /recordedPrice\(deal.pricing, lang\)/,
   );
-  assert.match(
+  // Card redesign: deadline/card/eligibility facts are no longer rendered.
+  assert.doesNotMatch(
     read('src/components/OfferFacts.tsx'),
-    /registrationDeadline\(deal.registration.deadline, lang\)/,
+    /registrationDeadline|card_required|eligibilitySummary/,
   );
 });
 

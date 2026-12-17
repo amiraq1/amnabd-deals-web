@@ -1,7 +1,6 @@
 import IsolatedText from '@/components/IsolatedText';
 import { useEffect, useRef, useState } from 'react';
 import CopyDealLink from '@/components/CopyDealLink';
-import EvidenceBadge from '@/components/EvidenceBadge';
 import { offerTimingLabel } from '@/lib/evidence';
 import { getTimingState } from '@/lib/dealTiming';
 import {
@@ -25,8 +24,7 @@ import { safeUrl, safeDealUrl, resolveDealOfficialUrl } from '@/lib/safeUrl';
 import InfoBanner from '@/components/InfoBanner';
 import { getDealDisplayName } from '@/lib/dealMetadata';
 import { primaryBenefit } from '@/lib/offerPresentation';
-import { recordedPrice, registrationDeadline } from '@/lib/cardFacts';
-import { eligibilitySummary } from '@/lib/offerPresentation';
+import { recordedPrice } from '@/lib/cardFacts';
 import CategoryBadge from '@/components/CategoryBadge';
 import DealIcon from '@/components/DealIcon';
 import ScrollToTop from '@/components/ScrollToTop';
@@ -166,12 +164,6 @@ export default function DealDetailPage({
                 </div>
               </div>
             </div>
-            <EvidenceBadge
-              status={deal.review.verification_status}
-              review={deal.review}
-              reviewedOn={deal.review.reviewed_on}
-              lang={lang}
-            />
           </div>
 
           <p className="mt-4 text-base leading-relaxed text-stone-300">
@@ -256,33 +248,13 @@ export default function DealDetailPage({
           </p>
 
           {/* أهم ثلاث حقول مسجّلة، بنفس المصادر المعروضة أدناه. */}
-          <dl className="mt-5 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
+          <dl className="mt-5 grid gap-3 border-t border-line pt-4">
             <div className="min-w-0 rounded-control border border-line bg-surface-overlay p-3">
               <dt className="text-xs uppercase tracking-wider text-ink-muted">
                 {lang === 'ar' ? 'المنفعة' : 'Benefit'}
               </dt>
               <dd className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">
                 <bdi>{primaryBenefit(deal, lang)}</bdi>
-              </dd>
-            </div>
-            <div className="min-w-0 rounded-control border border-line bg-surface-overlay p-3">
-              <dt className="text-xs uppercase tracking-wider text-ink-muted">
-                {lang === 'ar' ? 'لمن' : 'Who'}
-              </dt>
-              <dd className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere]">
-                <bdi>{eligibilitySummary(deal, lang)}</bdi>
-              </dd>
-            </div>
-            <div className="min-w-0 rounded-control border border-line bg-surface-overlay p-3">
-              <dt className="text-xs uppercase tracking-wider text-ink-muted">
-                {lang === 'ar' ? 'الموعد المسجّل' : 'Recorded deadline'}
-              </dt>
-              <dd className="mt-1 text-sm font-medium text-ink [overflow-wrap:anywhere] tabular-nums">
-                <bdi>
-                  <IsolatedText
-                    text={registrationDeadline(deal.registration.deadline, lang)}
-                  />
-                </bdi>
               </dd>
             </div>
           </dl>
@@ -340,27 +312,6 @@ export default function DealDetailPage({
             </div>
             <dl>
               <FactRow
-                label={lang === 'ar' ? 'لمن' : 'Who'}
-                value={eligibilitySummary(deal, lang)}
-              />
-            </dl>
-            <dl>
-              <FactRow
-                label={lang === 'ar' ? 'بطاقة ائتمان' : 'Credit card'}
-                value={requirementLabel(e.card_required, lang)}
-              />
-            </dl>
-            <div className="min-w-0 border-b border-line-subtle pb-3">
-              <p className="font-medium text-ink [overflow-wrap:anywhere] tabular-nums">
-                <bdi>
-                  <IsolatedText
-                    text={registrationDeadline(deal.registration.deadline, lang)}
-                  />
-                </bdi>
-              </p>
-            </div>
-            <dl>
-              <FactRow
                 label={lang === 'ar' ? 'آخر مراجعة' : 'Last reviewed'}
                 value={reviewDateLabel(deal.review.reviewed_on, lang)}
               />
@@ -408,10 +359,6 @@ export default function DealDetailPage({
                 <FactRow
                   label={lang === 'ar' ? 'حساب جديد' : 'New account'}
                   value={requirementLabel(e.new_account, lang)}
-                />
-                <FactRow
-                  label={lang === 'ar' ? 'بطاقة ائتمان' : 'Credit card'}
-                  value={requirementLabel(e.card_required, lang)}
                 />
                 <FactRow
                   label={lang === 'ar' ? 'هاتف' : 'Phone'}
@@ -635,8 +582,7 @@ export default function DealDetailPage({
                 </span>
               ) : (
                 <span className="truncate text-ink-muted">
-                  {lang === 'ar' ? 'البطاقة: ' : 'Card: '}
-                  {requirementLabel(e.card_required, lang)}
+                  {lang === 'ar' ? 'غير معلوم' : 'Unknown'}
                 </span>
               )}
             </div>
