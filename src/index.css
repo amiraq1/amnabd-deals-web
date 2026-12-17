@@ -202,6 +202,24 @@
 .category-badge {
   @apply text-ink-secondary;
 }
+
+/* Static "Hosted by" footer: outside #root so React's createRoot cannot
+   replace it. Plain CSS only (the CSP forbids inline styles). */
+.hosted-by {
+  @apply mt-6 pb-4 text-center text-xs leading-relaxed text-ink-secondary;
+}
+
+.hosted-by a {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hosted-by a:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
 /* Category badges are bare text on the card (not chips): on the light theme
    they must use the dark identity line colors, not the pale inks that were
    readable only on the old dark page. */
