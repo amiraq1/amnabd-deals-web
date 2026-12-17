@@ -8,6 +8,8 @@ import { resolveDealOfficialUrl } from '@/lib/safeUrl';
 import { getDealDisplayName } from '@/lib/dealMetadata';
 import { primaryBenefit, searchMatchReason } from '@/lib/offerPresentation';
 import { extraBenefitsLabel } from '@/lib/cardFacts';
+import { requirementState } from '@/lib/eligibility';
+import { countryAvailability } from '@/lib/countryAvailability';
 import { routeUrl } from '@/lib/routes';
 import { languageSearchForLocation } from '@/lib/languageStorage';
 import DealIcon from '@/components/DealIcon';
@@ -50,10 +52,44 @@ function DealCard({
     : null;
   const value = primaryBenefit(deal, lang);
   const unknown = isAr ? 'غير معلوم' : 'Unknown';
-  const description =
-    deal.key_condition ||
-    deal.headline_value ||
-    (isAr ? deal.description_ar : deal.description_en);
+  const cardRequirement = requirementState(deal.eligibility?.card_required);
+  const iraqAvailability = countryAvailability(deal, 'Iraq');
+  const cardRequirementLabel =
+    cardRequirement === 'not_required'
+      ? isAr
+        ? 'لا تتطلب بطاقة ائتمان'
+        : 'No credit card required'
+      : cardRequirement === 'required'
+        ? isAr
+          ? 'تتطلب بطاقة ائتمان'
+          : 'Credit card required'
+        : isAr
+          ? 'اشتراط البطاقة غير معلوم'
+          : 'Card requirement unknown';
+  const iraqAvailabilityLabel =
+    iraqAvailability === 'supported'
+      ? isAr
+        ? 'التوفر في العراق مثبت بالمصدر'
+        : 'Iraq availability confirmed by source'
+      : iraqAvailability === 'excluded'
+        ? isAr
+          ? 'العراق مستثنى حسب المصدر'
+          : 'Iraq excluded by source'
+        : isAr
+          ? 'التوفر في العراق غير مؤكد'
+          : 'Iraq availability unconfirmed';
+  const cardRequirementTone =
+    cardRequirement === 'not_required'
+      ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+      : cardRequirement === 'required'
+        ? 'border-amber-300 bg-amber-50 text-amber-900'
+        : 'border-line-subtle bg-surface-card-inner text-ink-secondary';
+  const iraqAvailabilityTone =
+    iraqAvailability === 'supported'
+      ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+      : iraqAvailability === 'excluded'
+        ? 'border-red-300 bg-red-50 text-red-900'
+        : 'border-line-subtle bg-surface-card-inner text-ink-secondary';
   const additional = extraBenefitsLabel(deal.benefits.length, lang);
   const officialUrl = resolveDealOfficialUrl(deal);
   const href = routeUrl(
@@ -115,10 +151,10 @@ function DealCard({
         </p>
       )}
 
-      {/* 2. Core Benefit & Editorial Context (No heavy divider, clean whitespace) */}
-      <div className="mb-4 mt-4">
+      {/* 2. Offer value and comparison facts */}
+      <div className="mt-4 flex-1">
         <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-          {isAr ? 'القيمة الأساسية' : 'Core Benefit'}
+          {isAr ? 'قيمة العرض' : 'Offer value'}
         </p>
         <p
           className={`mt-1 line-clamp-2 text-lg sm:text-xl font-bold leading-snug tabular-nums ${
@@ -129,11 +165,26 @@ function DealCard({
             <IsolatedText text={value} />
           </bdi>
         </p>
-        <p className="mt-1.5 line-clamp-2 text-xs sm:text-sm leading-relaxed text-ink-secondary">
-          <bdi>
-            <IsolatedText text={description || unknown} />
-          </bdi>
-        </p>
+        <dl className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+          <div className={`min-w-0 rounded-lg border px-3 py-2 ${cardRequirementTone}`}>
+            <dt className="font-semibold">{isAr ? 'البطاقة' : 'Card'}</dt>
+            <dd className="mt-0.5 leading-relaxed">{cardRequirementLabel}</dd>
+          </div>
+          <div className={`min-w-0 rounded-lg border px-3 py-2 ${iraqAvailabilityTone}`}>
+            <dt className="font-semibold">{isAr ? 'التوفر في العراق' : 'Iraq availability'}</dt>
+            <dd className="mt-0.5 leading-relaxed">{iraqAvailabilityLabel}</dd>
+          </div>
+          <div className="min-w-0 rounded-lg border border-line-subtle bg-surface-card-inner px-3 py-2 sm:col-span-2">
+            <dt className="font-semibold text-ink-secondary">
+              {isAr ? 'أهم قيد أو شرط' : 'Key condition or restriction'}
+            </dt>
+            <dd className="mt-0.5 line-clamp-2 leading-relaxed text-ink-secondary">
+              <bdi>
+                <IsolatedText text={deal.key_condition?.trim() || unknown} />
+              </bdi>
+            </dd>
+          </div>
+        </dl>
         {additional && (
           <p className="mt-1 text-xs text-ink-muted tabular-nums">
             <bdi>{additional}</bdi>
