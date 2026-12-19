@@ -8,17 +8,10 @@ import {
   Share2,
   Check,
   Bookmark,
-  Layers,
   Clock,
-  CreditCard,
-  ArrowUpLeft,
-  ArrowUpRight,
   ArrowDown,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
-  Cloud,
-  Braces,
 } from 'lucide-react';
 import type { Deal, FilterState, SiteConfig, SortOption } from '@/types';
 import { useLanguage } from '@/context/language';
@@ -776,14 +769,33 @@ export default function HomePage({
         aria-busy="true"
         aria-label={lang === 'ar' ? 'جارٍ تحميل العروض' : 'Loading deals'}
       >
-        <div aria-hidden="true" className="skeleton h-[25rem] w-full rounded-card sm:h-[23rem] lg:h-[20rem]" />
-        <div aria-hidden="true" className="mt-8 space-y-5">
-          <div className="skeleton h-11 w-full" />
-          <div className="flex gap-2">
-            <div className="skeleton h-11 w-1/3" />
-            <div className="skeleton h-11 w-1/3" />
+        <div aria-hidden="true" className="max-w-3xl">
+          <div className="skeleton h-3 w-28 rounded" />
+          <div className="skeleton mt-4 h-10 w-4/5 rounded-lg sm:h-12" />
+          <div className="skeleton mt-4 h-4 w-full max-w-xl rounded" />
+          <div className="skeleton mt-2 h-4 w-2/3 rounded" />
+          <div className="skeleton mt-5 h-4 w-48 rounded" />
+        </div>
+        <div aria-hidden="true" className="mt-7">
+          <div className="skeleton h-14 w-full rounded-control" />
+          <div className="mt-2.5 flex gap-2 sm:hidden">
+            <div className="skeleton h-12 flex-1 rounded-control" />
+            <div className="skeleton h-12 flex-1 rounded-control" />
           </div>
-          <div className="skeleton ms-auto h-11 w-1/2" />
+        </div>
+        <div aria-hidden="true" className="mt-7 border-t border-line-subtle pt-5">
+          <div className="skeleton h-4 w-44 rounded" />
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+            <div className="skeleton h-11 w-24" />
+            <div className="skeleton h-11 w-20" />
+            <div className="skeleton h-11 w-24" />
+            <div className="skeleton h-11 w-16" />
+          </div>
+        </div>
+        <div aria-hidden="true" className="mt-7 flex gap-2 overflow-hidden">
+          <div className="skeleton h-11 w-28 shrink-0 rounded-full" />
+          <div className="skeleton h-11 w-28 shrink-0 rounded-full" />
+          <div className="skeleton h-11 w-28 shrink-0 rounded-full" />
         </div>
         <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -953,180 +965,167 @@ export default function HomePage({
         </section>
       )}
 
-      {/* 1. Hero Section with Interactive Prompts & Stats */}
-      <section className="animate-fade-up">
-        <div className="discovery-hero relative overflow-hidden rounded-card border border-line bg-surface-raised shadow-card p-5 sm:p-8">
-          <div className="relative min-w-0">
-            <h1 className="font-heading text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
-              {pick({
-                ar:
-                  overview.title ??
-                  'أرصدة وأدوات ذكاء اصطناعي مع روابط مصادرها',
-                en:
-                  config?.overview?.en?.title ??
-                  'AI Tool Deals, Credits & Benefits with Source Links',
-              })}
-            </h1>
-            <p className="mt-3 hidden max-w-2xl text-sm leading-relaxed text-stone-300 sm:block sm:text-base">
-              {pick({
-                ar:
-                  overview.subtitle ??
-                  'دليل يربطك بروابط المصادر لمنافع وحزم أدوات الذكاء الاصطناعي مع عرض شروط الأهلية والأدلة.',
-                en:
-                  config?.overview?.en?.subtitle ??
-                  'A documented directory linking you to source pages for AI benefits, with eligibility terms and evidence.',
-              })}
-            </p>
+      {/* 1. Editorial masthead and primary search */}
+      <section
+        aria-labelledby="home-masthead-title"
+        className="animate-fade-up"
+      >
+        <div className="max-w-3xl">
+          <p className="flex items-center gap-2.5 text-xs font-semibold tracking-[0.14em] text-brand">
+            <span className="h-px w-6 shrink-0 bg-brand" aria-hidden="true" />
+            {lang === 'ar' ? 'فهرس العروض' : 'The offers index'}
+          </p>
+          <h1
+            id="home-masthead-title"
+            className="mt-3 font-heading text-[2.125rem] font-bold leading-[1.25] tracking-tight text-ink sm:text-[2.75rem] sm:leading-[1.2] lg:text-[3.25rem]"
+          >
+            {pick({
+              ar:
+                overview.title ??
+                'أرصدة وأدوات ذكاء اصطناعي مع روابط مصادرها',
+              en:
+                config?.overview?.en?.title ??
+                'AI Tool Deals, Credits & Benefits with Source Links',
+            })}
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-ink-secondary sm:mt-4 sm:text-base">
+            {pick({
+              ar:
+                overview.subtitle ??
+                'دليل يربطك بروابط المصادر لمنافع وحزم أدوات الذكاء الاصطناعي مع عرض شروط الأهلية والأدلة.',
+              en:
+                config?.overview?.en?.subtitle ??
+                'A documented directory linking you to source pages for AI benefits, with eligibility terms and evidence.',
+            })}
+          </p>
 
-            <div className="mt-3.5 flex flex-wrap items-center gap-3 text-sm text-stone-300">
-              <span className="flex items-center gap-1.5 font-medium tabular-nums text-emerald-400">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                {activeCountLabel}
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-muted sm:mt-5 sm:text-sm">
+            <span className="inline-flex items-center gap-2 font-medium tabular-nums text-ink">
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+                aria-hidden="true"
+              />
+              {activeCountLabel}
+            </span>
+            {daysSinceLastReview !== null && (
+              <span className="inline-flex items-center gap-1.5 tabular-nums">
+                <span
+                  className="h-1 w-1 rounded-full bg-stone-600"
+                  aria-hidden="true"
+                />
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {lang === 'ar'
+                  ? daysSinceLastReview === 0
+                    ? 'آخر تدقيق وتحديث اليوم'
+                    : `آخر تدقيق قبل ${daysSinceLastReview} يومًا`
+                  : daysSinceLastReview === 0
+                    ? 'Last reviewed today'
+                    : `Last reviewed ${daysSinceLastReview}d ago`}
               </span>
-              {daysSinceLastReview !== null && (
-                <span className="hidden items-center gap-1 rounded-lg border border-line bg-surface-raised px-2.5 py-1 text-xs tabular-nums text-stone-400 sm:inline-flex">
-                  <Clock className="h-3 w-3 text-stone-400" />
-                  {lang === 'ar'
-                    ? daysSinceLastReview === 0
-                      ? 'آخر تدقيق وتحديث اليوم'
-                      : `آخر تدقيق قبل ${daysSinceLastReview} يومًا`
-                    : daysSinceLastReview === 0
-                      ? 'Last reviewed today'
-                      : `Last reviewed ${daysSinceLastReview}d ago`}
-                </span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 sm:mt-8">
+          <label htmlFor="deal-search" className="sr-only">
+            {lang === 'ar' ? 'بحث في العروض' : 'Search deals'}
+          </label>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="relative min-w-0 flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted start-4"
+                aria-hidden="true"
+              />
+              <input
+                id="deal-search"
+                type="search"
+                value={qDraft}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setQDraft(value);
+                  lastSentQ.current = cleanQuery(value);
+                  onFilterChange({ q: value }, 'replace');
+                }}
+                maxLength={120}
+                placeholder={
+                  lang === 'ar'
+                    ? 'ابحث بالاسم أو المنفعة...'
+                    : 'Search name or benefit...'
+                }
+                className="min-h-14 w-full rounded-control border border-line-control bg-surface-raised py-3 pe-12 ps-12 text-base text-ink placeholder:text-ink-muted transition-colors focus:border-brand"
+              />
+              {qDraft && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    lastSentQ.current = '';
+                    setQDraft('');
+                    onFilterChange({ q: '' }, 'replace');
+                  }}
+                  className="absolute top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors hover:text-ink end-1.5"
+                  aria-label={lang === 'ar' ? 'مسح البحث' : 'Clear search'}
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
               )}
             </div>
 
-            <div className="mt-5">
-              <a
-                href="#deals-list"
-                onClick={(e) => {
-                  e.preventDefault();
-                  const target = document.getElementById('deals-list');
-                  if (target) {
-                    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-                    target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
-                  }
-                }}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-line bg-surface-overlay px-5 py-2.5 text-sm font-semibold text-stone-100 transition-colors hover:border-line-hover hover:bg-surface-overlay hover:text-ink"
+            <div className="flex items-center gap-2 sm:shrink-0">
+              <button
+                type="button"
+                onClick={handleCopySearchLink}
+                disabled={copyStatus === 'copying'}
+                className="inline-flex min-h-12 flex-1 shrink-0 items-center justify-center gap-2 rounded-control px-3 text-sm font-medium text-ink-secondary transition-colors hover:bg-surface-raised hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:px-4"
+                title={
+                  lang === 'ar'
+                    ? 'نسخ رابط البحث المفلتر'
+                    : 'Copy filtered search link'
+                }
+                aria-label={lang === 'ar' ? 'مشاركة البحث' : 'Share search'}
               >
-                <span className="tabular-nums">{ctaButtonLabel}</span>
-                <ArrowDown className="h-4 w-4 shrink-0 text-stone-400" aria-hidden="true" />
-              </a>
-            </div>
+                {copyStatus === 'success' ? (
+                  <Check
+                    className="h-4 w-4 text-brand transition-opacity duration-150"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Share2
+                    className="h-4 w-4 text-ink-muted transition-opacity duration-150"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="whitespace-nowrap">
+                  {copyStatus === 'success'
+                    ? lang === 'ar'
+                      ? 'تم النسخ!'
+                      : 'Copied!'
+                    : lang === 'ar'
+                      ? 'مشاركة البحث'
+                      : 'Share search'}
+                </span>
+              </button>
 
-          <div className="mt-6 border-t border-line pt-5">
-            <h2 className="px-1 text-sm font-semibold text-ink">
-              {lang === 'ar' ? 'ابدأ بما يناسبك' : 'Find your starting point'}
-            </h2>
-            <p className="mb-3 mt-1 px-1 text-xs leading-relaxed text-stone-400">
-              {lang === 'ar'
-                ? 'اختصارات لتصفية العروض حسب احتياجك'
-                : 'Quick paths to offers that fit your needs'}
-            </p>
-            <div
-              className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4"
-              role="group"
-              aria-label={lang === 'ar' ? 'فلاتر سريعة' : 'Quick filters'}
-            >
-              {quickFilterOptions.map((qf) => {
-                // Hide the urgency shortcut; retain the existing filter/state implementation untouched.
-                if (qf.key === 'endingSoon') return null;
-                const Icon =
-                    qf.key === 'noCard'
-                      ? CreditCard
-                      : qf.key === 'aiTools'
-                        ? Sparkles
-                        : qf.key === 'cloud'
-                          ? Cloud
-                          : qf.key === 'apis'
-                            ? Braces
-                            : Clock;
-                const Arrow = lang === 'ar' ? ArrowUpLeft : ArrowUpRight;
-                return (
-                  <button
-                    key={qf.key}
-                    type="button"
-                    aria-pressed={qf.isActive}
-                    disabled={qf.count === 0 && !qf.isActive}
-                    onClick={qf.onToggle}
-                    className={`discovery-path relative flex min-h-14 items-center gap-2.5 rounded-xl border px-3.5 py-3 text-start transition-[colors,transform] duration-150 active:scale-[0.98] sm:min-h-16 sm:px-4 ${
-                      qf.isActive
-                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 font-medium'
-                        : 'border-line bg-surface-raised text-stone-200 hover:border-line-hover hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-40'
-                    }`}
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-overlay text-stone-300">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0 flex-1 text-sm sm:text-base font-semibold">
-                      {qf.label}
-                    </span>
-                    <span className="rounded border border-line bg-surface px-2 py-0.5 text-xs tabular-nums text-stone-300">
-                      {qf.count}
-                    </span>
-                    {qf.isActive ? (
-                      <Check
-                        className="absolute end-1 top-1 h-3.5 w-3.5 text-emerald-300 lg:static lg:shrink-0"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Arrow
-                        className="hidden h-3.5 w-3.5 shrink-0 text-stone-500 lg:block"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={() => setShowFilters((s) => !s)}
+                aria-expanded={showFilters}
+                aria-controls="home-filter-panel"
+                aria-label={lang === 'ar' ? 'تصفية وترتيب' : 'Filter & sort'}
+                className={`inline-flex min-h-12 flex-1 shrink-0 items-center justify-center gap-2 rounded-control border px-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-none sm:px-4 ${
+                  hasAnyActiveFilter
+                    ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
+                    : 'border-line bg-surface-raised text-ink-secondary hover:border-line-hover hover:text-ink'
+                }`}
+              >
+                <SlidersHorizontal
+                  className="h-4 w-4 shrink-0 text-ink-muted"
+                  aria-hidden="true"
+                />
+                <span className="whitespace-nowrap">
+                  {lang === 'ar' ? 'تصفية وترتيب' : 'Filter & sort'}
+                </span>
+              </button>
             </div>
-          </div>
-
-            {/* Interactive Use-Case Prompt */}
-            {useCaseOptions.length > 0 && (
-              <div className="mt-5 border-t border-line pt-4">
-                <div className="mb-2.5 flex items-center justify-between">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone-300">
-                    <Layers className="h-3.5 w-3.5 text-stone-400" />
-                    {lang === 'ar'
-                      ? 'ماذا تريد أن تبني؟'
-                      : 'What are you building?'}
-                  </p>
-                  {selectedUseCases.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onFilterChange({ useCases: [] }, 'push')}
-                      className="min-h-11 text-xs text-stone-400 transition-colors hover:text-stone-200"
-                    >
-                      {lang === 'ar'
-                        ? `مسح الاختيار (${selectedUseCases.length})`
-                        : `Clear (${selectedUseCases.length})`}
-                    </button>
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {useCaseOptions.map((uc) => {
-                    const isSelected = selectedUseCases.includes(uc.value);
-                    return (
-                      <button
-                        key={uc.value}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => toggleUseCase(uc.value)}
-                        className={`min-h-11 rounded-full border px-3 py-1.5 text-xs sm:text-sm font-medium transition-[colors,transform] duration-150 active:scale-[0.95] tabular-nums ${
-                          isSelected
-                            ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300 font-semibold'
-                            : 'border-line bg-surface-raised text-stone-300 hover:border-line-hover hover:text-ink'
-                        }`}
-                      >
-                        <span>{uc.label}</span>
-                        <span className="ms-1.5 opacity-60">({uc.count})</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </section>
@@ -1155,96 +1154,19 @@ export default function HomePage({
         </section>
       )}
 
-      {/* 2. شريط لاصق بصف واحد: البحث والمشاركة والفلاتر */}
-      <section className="relative -mx-4 mt-6 border-b border-line bg-surface/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
-        <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 h-5 w-5 -translate-y-1/2 text-stone-500 start-3.5" />
-            <input
-              type="search"
-              value={qDraft}
-              onChange={(e) => {
-                const value = e.target.value;
-                setQDraft(value);
-                lastSentQ.current = cleanQuery(value);
-                onFilterChange({ q: value }, 'replace');
-              }}
-              maxLength={120}
-              placeholder={
-                lang === 'ar'
-                  ? 'ابحث بالاسم، الوصف، المنافع أو الفئات...'
-                  : 'Search by name, description, benefits or categories...'
-              }
-              className="min-h-12 w-full rounded-control border border-line bg-surface-raised py-3 pe-10 ps-11 text-base text-stone-100 placeholder-stone-500 outline-none transition-colors focus:border-emerald-500/60 focus:ring-1 focus:ring-emerald-500/30 sm:text-sm"
-              aria-label={lang === 'ar' ? 'بحث في العروض' : 'Search deals'}
-            />
-            {qDraft && (
-              <button
-                type="button"
-                onClick={() => {
-                  lastSentQ.current = '';
-                  setQDraft('');
-                  onFilterChange({ q: '' }, 'replace');
-                }}
-                className="absolute top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full text-stone-400 transition-colors hover:text-stone-200 end-2"
-                aria-label={lang === 'ar' ? 'مسح البحث' : 'Clear search'}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleCopySearchLink}
-            disabled={copyStatus === 'copying'}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-line bg-surface-raised px-3 py-2.5 text-sm font-medium text-stone-300 transition-colors hover:border-line-hover hover:text-ink sm:px-4"
-            title={
-              lang === 'ar'
-                ? 'نسخ رابط البحث المفلتر'
-                : 'Copy filtered search link'
-            }
-            aria-label={lang === 'ar' ? 'مشاركة البحث' : 'Share search'}
-          >
-            {copyStatus === 'success' ? (
-              <Check className="h-4 w-4 text-emerald-400 transition-opacity duration-150" />
-            ) : (
-              <Share2 className="h-4 w-4 text-stone-400 transition-opacity duration-150" />
-            )}
-            <span className="hidden sm:inline">
-              {copyStatus === 'success'
-                ? lang === 'ar'
-                  ? 'تم النسخ!'
-                  : 'Copied!'
-                : lang === 'ar'
-                  ? 'مشاركة البحث'
-                  : 'Share search'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowFilters((s) => !s)}
-            aria-expanded={showFilters}
-            aria-controls="home-filter-panel"
-            aria-label={lang === 'ar' ? 'تصفية وترتيب' : 'Filter & sort'}
-            className={`inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-control border px-3 py-3 text-sm font-medium transition-colors sm:px-4 ${
-              hasAnyActiveFilter
-                ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
-                : 'border-line bg-surface-raised text-stone-300 hover:border-line-hover'
-            }`}
-          >
-            <SlidersHorizontal className="h-4 w-4 text-stone-400" />
-            <span>
-              {lang === 'ar' ? 'تصفية وترتيب' : 'Filter & sort'}
-            </span>
-          </button>
-        </div>
-
-        {showFilters && (
+      {/* 2. Collapsible filter controls, directly below the masthead search */}
+      {showFilters && (
+        <section
+          aria-label={
+            lang === 'ar'
+              ? 'فلاتر البحث والترتيب'
+              : 'Search filters and sorting'
+          }
+          className="mt-3"
+        >
           <div
             id="home-filter-panel"
-            className="animate-fade-up mt-3 flex flex-wrap items-center gap-5 rounded-xl border border-line bg-surface-raised shadow-card p-4"
+            className="animate-fade-up flex flex-wrap items-center gap-5 rounded-2xl border border-line bg-surface-raised p-4 sm:p-5"
           >
             <div className="flex items-center gap-2">
               <label
@@ -1377,6 +1299,123 @@ export default function HomePage({
                 {lang === 'ar' ? 'مسح كل الفلاتر' : 'Clear all filters'}
               </button>
             )}
+          </div>
+        </section>
+      )}
+
+      {/* 3. Quick discovery paths reuse the existing filters with a lighter visual weight */}
+      <section
+        aria-labelledby="home-quick-paths-title"
+        className="mt-6 border-t border-line-subtle pt-5 sm:mt-8"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2
+            id="home-quick-paths-title"
+            className="text-sm font-semibold text-ink"
+          >
+            {lang === 'ar' ? 'ابدأ بما يناسبك' : 'Find your starting point'}
+          </h2>
+          <a
+            href="#deals-list"
+            onClick={(e) => {
+              e.preventDefault();
+              const target = document.getElementById('deals-list');
+              if (target) {
+                const reduced = window.matchMedia?.(
+                  '(prefers-reduced-motion: reduce)',
+                ).matches;
+                target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+              }
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg text-xs font-semibold text-brand transition-colors hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:text-sm"
+          >
+            <span className="tabular-nums">{ctaButtonLabel}</span>
+            <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
+        </div>
+        <p className="mt-0.5 text-xs leading-relaxed text-ink-muted sm:text-sm">
+          {lang === 'ar'
+            ? 'اختصارات لتصفية العروض حسب احتياجك'
+            : 'Quick paths to offers that fit your needs'}
+        </p>
+        <div
+          className="mt-2 grid grid-cols-2 gap-x-4 min-[390px]:flex min-[390px]:flex-wrap min-[390px]:items-center min-[390px]:gap-x-5 sm:gap-x-6"
+          role="group"
+          aria-label={lang === 'ar' ? 'فلاتر سريعة' : 'Quick filters'}
+        >
+          {quickFilterOptions.map((qf) => {
+            // Hide the urgency shortcut; retain the existing filter/state implementation untouched.
+            if (qf.key === 'endingSoon') return null;
+            return (
+              <button
+                key={qf.key}
+                type="button"
+                aria-pressed={qf.isActive}
+                disabled={qf.count === 0 && !qf.isActive}
+                onClick={qf.onToggle}
+                className={`discovery-path relative inline-flex min-h-11 items-center gap-1.5 border-b px-0.5 py-2 text-start text-sm font-medium transition-[colors,transform] duration-150 active:scale-[0.98] ${
+                  qf.isActive
+                    ? 'border-brand text-brand'
+                    : 'border-line-subtle text-ink-secondary hover:border-line-hover hover:text-ink'
+                } disabled:cursor-not-allowed disabled:opacity-40`}
+              >
+                <span className="min-w-0 whitespace-nowrap">{qf.label}</span>
+                <span
+                  className={`shrink-0 text-xs font-normal tabular-nums ${
+                    qf.isActive ? 'text-brand' : 'text-ink-muted'
+                  }`}
+                >
+                  {qf.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {useCaseOptions.length > 0 && (
+          <div className="mt-3 flex items-center gap-3 sm:mt-4 sm:flex-wrap">
+            <p
+              id="home-use-case-label"
+              className="shrink-0 text-xs font-semibold text-ink-muted"
+            >
+              {lang === 'ar' ? 'ماذا تريد أن تبني؟' : 'What are you building?'}
+            </p>
+            <div
+              role="group"
+              aria-labelledby="home-use-case-label"
+              className="-mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+            >
+              {useCaseOptions.map((uc) => {
+                const isSelected = selectedUseCases.includes(uc.value);
+                return (
+                  <button
+                    key={uc.value}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => toggleUseCase(uc.value)}
+                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs sm:text-sm font-medium transition-[colors,transform] duration-150 active:scale-[0.95] tabular-nums ${
+                      isSelected
+                        ? 'border-brand/50 bg-emerald-500/10 text-brand font-semibold'
+                        : 'border-line bg-transparent text-ink-secondary hover:border-line-hover hover:text-ink'
+                    }`}
+                  >
+                    <span>{uc.label}</span>
+                    <span className="ms-1.5 text-ink-muted">({uc.count})</span>
+                  </button>
+                );
+              })}
+              {selectedUseCases.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onFilterChange({ useCases: [] }, 'push')}
+                  className="min-h-11 shrink-0 whitespace-nowrap px-1 text-xs text-ink-muted transition-colors hover:text-ink"
+                >
+                  {lang === 'ar'
+                    ? `مسح الاختيار (${selectedUseCases.length})`
+                    : `Clear (${selectedUseCases.length})`}
+                </button>
+              )}
+            </div>
           </div>
         )}
       </section>

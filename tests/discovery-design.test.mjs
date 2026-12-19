@@ -15,12 +15,20 @@ test('discovery paths reuse the existing filters exactly once, with accessible t
   assert.match(home, /onClick=\{qf\.onToggle\}/);
   assert.match(home, /ابدأ بما يناسبك/);
   assert.match(home, /Find your starting point/);
-  assert.match(home, /grid-cols-2 gap-2\.5 lg:grid-cols-4/);
+  assert.match(home, /mt-2 grid grid-cols-2 gap-x-4 min-\[390px\]:flex min-\[390px\]:flex-wrap/);
   assert.match(home, /أدوات AI/);
   assert.match(home, /سحابيات/);
   assert.match(home, /'APIs'/);
   assert.match(home, /visibleCategories\.map/);
   assert.match(home, /showAllCategories/);
+});
+
+test('masthead keeps search as the primary action and places quick paths after it', () => {
+  assert.match(home, /aria-labelledby="home-masthead-title"/);
+  assert.equal((home.match(/id="deal-search"/g) ?? []).length, 1);
+  assert.match(home, /flex flex-col gap-2\.5 sm:flex-row sm:items-center/);
+  assert.ok(home.indexOf('id="deal-search"') < home.indexOf('quickFilterOptions.map'));
+  assert.doesNotMatch(home, /discovery-hero/);
 });
 
 test('spotlight is CSS-only, non-intercepting and keyboard/touch aware', () => {
