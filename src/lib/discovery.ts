@@ -1,4 +1,14 @@
-import type { Deal, Lang } from '@/types';
+import type {
+  ApplicantFilter,
+  CardFilter,
+  CountryAvailabilityFilter,
+  Deal,
+  FilterState,
+  Lang,
+} from '@/types';
+import { matchesEligibility } from './eligibility.js';
+import { countryAvailability } from './countryAvailability.js';
+import { getTimingState } from './dealTiming.js';
 import { benefitAmount, benefitTypeLabel, durationLabel, frequencyLabel } from './format.js';
 import { compileQuery, expandTextWithVariants, matchesToken } from './normalize.js';
 
@@ -31,6 +41,10 @@ const CATEGORY_TRANSLATIONS: Record<string, { ar: string; en: string }> = Object
     design: { ar: 'تصميم', en: 'Design' },
     education: { ar: 'تعليم', en: 'Education' },
     'ai models': { ar: 'نماذج ذكاء اصطناعي', en: 'AI Models' },
+    'ai-tools': { ar: 'أدوات الذكاء الاصطناعي', en: 'AI Tools' },
+    api: { ar: 'واجهات API', en: 'APIs' },
+    coding: { ar: 'برمجة وتطوير', en: 'Coding & Development' },
+    other: { ar: 'أخرى', en: 'Other' },
   },
 );
 
@@ -54,8 +68,14 @@ export function categoryLabel(value: string, lang: Lang): string {
   return value.normalize('NFC').trim().replace(/\s+/gu, ' ');
 }
 
-export function categoryOptions(deals: Pick<Deal, 'category'>[], lang: Lang) {
-  const groups = new Map<string, { key: string; label: string; count: number }>();
+export interface CategoryOption {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export function categoryOptions(deals: Pick<Deal, 'category'>[], lang: Lang): CategoryOption[] {
+  const groups = new Map<string, CategoryOption>();
   for (const deal of deals) {
     const key = categoryKey(deal.category.value);
     const existing = groups.get(key);
@@ -69,8 +89,221 @@ export function categoryOptions(deals: Pick<Deal, 'category'>[], lang: Lang) {
   });
 }
 
+// Display order is deterministic: most-used categories first, alphabetical on
+// ties, and uncategorized last. The selected category stays visible outside
+// the top slice so URL-selected filters never disappear behind "More".
+export function visibleCategoryOptions(
+  options: readonly CategoryOption[],
+  state: {
+    category: string | null;
+    uncategorized: boolean;
+    lang: Lang;
+    showAll: boolean;
+    limit?: number;
+  },
+): CategoryOption[] {
+  const limit = state.limit ?? 8;
+  const ordered = [...options].sort((a, b) => {
+    if (a.key === '') return 1;
+    if (b.key === '') return -1;
+    if (b.count !== a.count) return b.count - a.count;
+    return a.label.localeCompare(b.label, state.lang);
+  });
+  if (state.showAll || ordered.length <= limit) return ordered;
+  const top = ordered.slice(0, limit);
+  const selectedKey = state.uncategorized ? '' : state.category;
+  const selected =
+    selectedKey !== null
+      ? ordered.find((option) => option.key === selectedKey)
+      : undefined;
+  if (selected && !top.some((option) => option.key === selected.key)) {
+    return [...top, selected];
+  }
+  return top;
+}
+
 export function matchesCategory(value: unknown, selected: string | null): boolean {
   return selected === null || categoryKey(value) === selected;
+}
+
+// Quick paths point at one exact stored category key. There is no candidate
+// list, substring matching, or nearby fallback: a missing category disables the
+// shortcut instead of guessing or merging another category.
+export const QUICK_PATH_CATEGORY_KEYS = Object.freeze({
+  aiTools: 'ai-tools',
+  cloud: 'cloud',
+  apis: 'api',
+} as const);
+
+export type QuickPathCategoryShortcut = keyof typeof QUICK_PATH_CATEGORY_KEYS;
+export type QuickPathKey = 'noCard' | QuickPathCategoryShortcut | 'endingSoon';
+
+export function resolveQuickPathCategory(
+  categories: readonly CategoryOption[],
+  shortcut: QuickPathCategoryShortcut,
+): CategoryOption | undefined {
+  const target = QUICK_PATH_CATEGORY_KEYS[shortcut];
+  return categories.find((option) => option.key === target);
+}
+
+export interface DiscoveryFilterValues {
+  q: string;
+  category: string | null;
+  uncategorized: boolean;
+  useCases: readonly string[];
+  applicant: ApplicantFilter;
+  card: CardFilter;
+  country: string;
+  countryStatus: CountryAvailabilityFilter;
+  endingSoon: boolean;
+  savedOnly: boolean;
+}
+
+export interface DiscoveryFilterOverrides {
+  q?: string;
+  category?: string | null;
+  uncategorized?: boolean;
+  useCases?: readonly string[];
+  applicant?: ApplicantFilter;
+  card?: CardFilter;
+  country?: string;
+  countryStatus?: CountryAvailabilityFilter;
+  endingSoon?: boolean;
+  saved?: boolean;
+}
+
+export interface DiscoveryMatchContext {
+  referenceNow: Date;
+  corpora: ReadonlyMap<string, string>;
+  savedSet: ReadonlySet<string>;
+  queryGroups?: readonly (readonly string[])[];
+}
+
+// Shared matcher for the homepage list, quick-path counts, use-case counts and
+// smart empty-state suggestions. Counts always come from this same rule set.
+export function matchesDiscoveryCriteria(
+  deal: Deal,
+  state: DiscoveryFilterValues,
+  context: DiscoveryMatchContext,
+  overrides?: DiscoveryFilterOverrides,
+): boolean {
+  const q = overrides?.q !== undefined ? overrides.q : state.q;
+  const category =
+    overrides?.category !== undefined ? overrides.category : state.category;
+  const uncategorized =
+    overrides?.uncategorized !== undefined
+      ? overrides.uncategorized
+      : state.uncategorized;
+  const useCases =
+    overrides?.useCases !== undefined ? overrides.useCases : state.useCases;
+  const applicant =
+    overrides?.applicant !== undefined ? overrides.applicant : state.applicant;
+  const card = overrides?.card !== undefined ? overrides.card : state.card;
+  const country =
+    overrides?.country !== undefined ? overrides.country : state.country;
+  const countryStatus =
+    overrides?.countryStatus !== undefined
+      ? overrides.countryStatus
+      : state.countryStatus;
+  const isEndingSoon =
+    overrides?.endingSoon !== undefined
+      ? overrides.endingSoon
+      : state.endingSoon;
+  const saved =
+    overrides?.saved !== undefined ? overrides.saved : state.savedOnly;
+
+  if (saved && !context.savedSet.has(deal.slug)) return false;
+  if (uncategorized && !matchesCategory(deal.category.value, ''))
+    return false;
+  if (category !== null && !matchesCategory(deal.category?.value, category))
+    return false;
+  if (!matchesEligibility(deal.eligibility, applicant, card)) return false;
+  if (
+    country.trim() &&
+    countryStatus !== 'all' &&
+    countryAvailability(deal, country) !== countryStatus
+  )
+    return false;
+  if (
+    isEndingSoon &&
+    getTimingState(deal, context.referenceNow).offer.state !== 'ending_soon'
+  )
+    return false;
+
+  // OR logic for multiple use_cases
+  if (
+    useCases.length > 0 &&
+    !useCases.some((uc) => deal.use_cases?.includes(uc))
+  ) {
+    return false;
+  }
+
+  if (q.trim()) {
+    const groups =
+      overrides?.q !== undefined
+        ? compileQuery(q)
+        : (context.queryGroups ?? compileQuery(q));
+    const corpus = context.corpora.get(deal.id) ?? buildDealCorpus(deal);
+    if (!matchesCorpus(corpus, groups)) return false;
+  }
+
+  return true;
+}
+
+export interface QuickPathDefinition {
+  key: QuickPathKey;
+  count: number;
+  isActive: boolean;
+  available: boolean;
+  update: Partial<FilterState>;
+}
+
+export function buildQuickPathDefinitions(params: {
+  state: Pick<
+    DiscoveryFilterValues,
+    'card' | 'category' | 'uncategorized' | 'endingSoon'
+  >;
+  categories: readonly CategoryOption[];
+  countMatching: (overrides?: DiscoveryFilterOverrides) => number;
+}): QuickPathDefinition[] {
+  const { state, categories, countMatching } = params;
+  const definitions: QuickPathDefinition[] = [
+    {
+      key: 'noCard',
+      count: countMatching({ card: 'not_required' }),
+      isActive: state.card === 'not_required',
+      available: true,
+      update: {
+        card: state.card === 'not_required' ? 'all' : 'not_required',
+      },
+    },
+  ];
+  for (const key of ['aiTools', 'cloud', 'apis'] as const) {
+    const option = resolveQuickPathCategory(categories, key);
+    const isActive =
+      option !== undefined &&
+      state.category === option.key &&
+      !state.uncategorized;
+    definitions.push({
+      key,
+      count: option
+        ? countMatching({ category: option.key, uncategorized: false })
+        : 0,
+      isActive,
+      available: option !== undefined,
+      update: option
+        ? { category: isActive ? null : option.key, uncategorized: false }
+        : {},
+    });
+  }
+  definitions.push({
+    key: 'endingSoon',
+    count: countMatching({ endingSoon: true }),
+    isActive: state.endingSoon,
+    available: true,
+    update: { endingSoon: !state.endingSoon },
+  });
+  return definitions;
 }
 
 // Builds an expanded, normalized search corpus for a deal across both languages.
