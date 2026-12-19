@@ -761,3 +761,165 @@ test('search separation does not change filtering, URL values or corpus raw keys
   assert.equal(serializeFilterState(state), 'category=ai-tools');
   assert.deepEqual(categorySearchTerms(''), [categoryLabel('', 'ar'), categoryLabel('', 'en')]);
 });
+
+test('search category terms are an independent map, not derived from display labels', () => {
+  for (const key of ['ai-tools', 'api', 'coding', 'other']) {
+    assert.deepEqual(categorySearchTerms(key), [key], `${key} search terms stay raw-only`);
+    const displayAr = categoryLabel(key, 'ar');
+    const displayEn = categoryLabel(key, 'en');
+    assert.ok(!categorySearchTerms(key).includes(displayAr), `${key} display AR not auto-indexed`);
+    assert.ok(!categorySearchTerms(key).includes(displayEn), `${key} display EN not auto-indexed`);
+  }
+
+  const oldKeys = [
+    'cloud',
+    'development',
+    'design',
+    'education',
+    'ai models',
+    'سحابيات',
+    'تطوير',
+    'تصميم',
+    'تعليم',
+    'نماذج ذكاء اصطناعي',
+  ];
+  for (const key of oldKeys) {
+    const terms = categorySearchTerms(key);
+    assert.ok(terms.includes(key), `${key} raw key remains searchable`);
+    assert.equal(terms.length, 3, `${key} has raw + ar + en search terms`);
+  }
+});
+
+test('new display-only translations do not auto-enter search corpus (isolated fixtures)', () => {
+  const cases = [
+    { category: 'api', forbidden: ['apis', 'واجهات'] },
+    { category: 'coding', forbidden: ['development', 'برمجة', 'تطوير'] },
+    { category: 'other', forbidden: ['أخرى'] },
+    { category: 'ai-tools', forbidden: ['الذكاء', 'أدوات'] },
+  ];
+  for (const { category, forbidden } of cases) {
+    const deal = makeDeal({
+      slug: `isolated-forbidden-${category}`,
+      category,
+      card: 'required',
+      nameEn: 'Neutral Name',
+      descriptionEn: 'Neutral description',
+    });
+    const corpus = buildDealCorpus(deal);
+    for (const word of forbidden) {
+      assert.equal(
+        matchesCorpus(corpus, word),
+        false,
+        `${category} does not auto-index ${word}`,
+      );
+      assert.equal(
+        matchesCorpus(corpus, compileQuery(word)),
+        false,
+        `${category} does not auto-index ${word} via compileQuery`,
+      );
+    }
+    assert.equal(matchesCorpus(corpus, category), true, `${category} raw key stays searchable`);
+  }
+});
+
+test('all pre-Phase-02B category search terms remain searchable', () => {
+  const oldMap = {
+    'بحث وتطوير': { ar: 'بحث وتطوير', en: 'Research & Development' },
+    'صوت وذكاء اصطناعي': { ar: 'صوت وذكاء اصطناعي', en: 'Voice & AI' },
+    'استضافة وبوابات ai': { ar: 'استضافة وبوابات AI', en: 'Hosting & AI Gateways' },
+    'استضافة وبوابات AI': { ar: 'استضافة وبوابات AI', en: 'Hosting & AI Gateways' },
+    'استضافة وسحابيات': { ar: 'استضافة وسحابيات', en: 'Hosting & Cloud' },
+    'برمجة وتطوير': { ar: 'برمجة وتطوير', en: 'Coding & Development' },
+    'تصميم وواجهات': { ar: 'تصميم وواجهات', en: 'Design & UI' },
+    'فيديو وصور': { ar: 'فيديو وصور', en: 'Video & Images' },
+    'سحابيات': { ar: 'سحابيات', en: 'Cloud' },
+    'تطوير': { ar: 'تطوير', en: 'Development' },
+    'تصميم': { ar: 'تصميم', en: 'Design' },
+    'تعليم': { ar: 'تعليم', en: 'Education' },
+    'نماذج ذكاء اصطناعي': { ar: 'نماذج ذكاء اصطناعي', en: 'AI Models' },
+    cloud: { ar: 'سحابيات', en: 'Cloud' },
+    development: { ar: 'تطوير', en: 'Development' },
+    design: { ar: 'تصميم', en: 'Design' },
+    education: { ar: 'تعليم', en: 'Education' },
+    'ai models': { ar: 'نماذج ذكاء اصطناعي', en: 'AI Models' },
+  };
+  for (const [key, { ar, en }] of Object.entries(oldMap)) {
+    const deal = makeDeal({
+      slug: `old-search-${key}`,
+      category: key,
+      card: 'required',
+      nameEn: 'Neutral Name',
+      descriptionEn: 'Neutral description',
+    });
+    const corpus = buildDealCorpus(deal);
+    for (const query of [key, ar, en]) {
+      assert.equal(
+        matchesCorpus(corpus, query),
+        true,
+        `${key} keeps search term: ${query}`,
+      );
+      assert.equal(
+        matchesCorpus(corpus, compileQuery(query)),
+        true,
+        `${key} compiles search term: ${query}`,
+      );
+    }
+  }
+
+  const highlighted = [
+    ['cloud', 'Cloud'],
+    ['development', 'Development'],
+    ['design', 'Design'],
+    ['education', 'Education'],
+    ['ai models', 'AI Models'],
+  ];
+  for (const [category, query] of highlighted) {
+    const deal = makeDeal({
+      slug: `highlight-${category}`,
+      category,
+      card: 'required',
+      nameEn: 'Neutral Name',
+      descriptionEn: 'Neutral description',
+    });
+    const corpus = buildDealCorpus(deal);
+    assert.equal(matchesCorpus(corpus, query), true, `${category} keeps ${query}`);
+  }
+});
+
+test('search corpus comparison keeps raw keys and excludes new display labels', () => {
+  for (const category of ['ai-tools', 'api', 'coding', 'other']) {
+    const deal = makeDeal({
+      slug: `corpus-compare-${category}`,
+      category,
+      card: 'required',
+      nameEn: 'Neutral Name',
+      descriptionEn: 'Neutral description',
+    });
+    const corpus = buildDealCorpus(deal);
+    assert.equal(matchesCorpus(corpus, category), true, `${category} raw key searchable`);
+    const displayAr = categoryLabel(category, 'ar');
+    const displayEn = categoryLabel(category, 'en');
+    for (const word of new Set([...displayAr.split(/\s+/), ...displayEn.split(/\s+/)])) {
+      if (word && word !== category && !category.includes(word.toLowerCase())) {
+        assert.equal(
+          corpus.includes(word),
+          false,
+          `${category} corpus does not embed display word ${word}`,
+        );
+      }
+    }
+  }
+
+  const oldCategory = 'cloud';
+  const oldDeal = makeDeal({
+    slug: 'corpus-compare-cloud',
+    category: oldCategory,
+    card: 'required',
+    nameEn: 'Neutral Name',
+    descriptionEn: 'Neutral description',
+  });
+  const oldCorpus = buildDealCorpus(oldDeal);
+  assert.equal(matchesCorpus(oldCorpus, 'Cloud'), true);
+  assert.equal(matchesCorpus(oldCorpus, 'سحابيات'), true);
+  assert.equal(matchesCorpus(oldCorpus, 'cloud'), true);
+});

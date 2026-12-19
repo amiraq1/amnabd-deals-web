@@ -48,14 +48,33 @@ const CATEGORY_TRANSLATIONS: Record<string, { ar: string; en: string }> = Object
   },
 );
 
-// Search keeps the category labels that were searchable before Phase 02B.
-// The four display-only translations added in Phase 02B are deliberately absent,
-// so display text cannot expand the search corpus by itself.
+// Search terms are an independent, explicitly maintained map. They are NOT
+// derived from CATEGORY_TRANSLATIONS: a new display label never enters the
+// search corpus unless this map is edited deliberately. This map freezes the
+// category labels that were searchable before Phase 02B (base c667583),
+// including their Arabic and English forms. The four display-only keys added
+// in Phase 02B (ai-tools, api, coding, other) are deliberately absent.
 const SEARCH_CATEGORY_TRANSLATIONS: Record<string, { ar: string; en: string }> =
-  Object.assign(Object.create(null), CATEGORY_TRANSLATIONS);
-for (const key of ['ai-tools', 'api', 'coding', 'other']) {
-  delete SEARCH_CATEGORY_TRANSLATIONS[key];
-}
+  Object.assign(Object.create(null), {
+    'بحث وتطوير': { ar: 'بحث وتطوير', en: 'Research & Development' },
+    'صوت وذكاء اصطناعي': { ar: 'صوت وذكاء اصطناعي', en: 'Voice & AI' },
+    'استضافة وبوابات ai': { ar: 'استضافة وبوابات AI', en: 'Hosting & AI Gateways' },
+    'استضافة وبوابات AI': { ar: 'استضافة وبوابات AI', en: 'Hosting & AI Gateways' },
+    'استضافة وسحابيات': { ar: 'استضافة وسحابيات', en: 'Hosting & Cloud' },
+    'برمجة وتطوير': { ar: 'برمجة وتطوير', en: 'Coding & Development' },
+    'تصميم وواجهات': { ar: 'تصميم وواجهات', en: 'Design & UI' },
+    'فيديو وصور': { ar: 'فيديو وصور', en: 'Video & Images' },
+    'سحابيات': { ar: 'سحابيات', en: 'Cloud' },
+    'تطوير': { ar: 'تطوير', en: 'Development' },
+    'تصميم': { ar: 'تصميم', en: 'Design' },
+    'تعليم': { ar: 'تعليم', en: 'Education' },
+    'نماذج ذكاء اصطناعي': { ar: 'نماذج ذكاء اصطناعي', en: 'AI Models' },
+    cloud: { ar: 'سحابيات', en: 'Cloud' },
+    development: { ar: 'تطوير', en: 'Development' },
+    design: { ar: 'تصميم', en: 'Design' },
+    education: { ar: 'تعليم', en: 'Education' },
+    'ai models': { ar: 'نماذج ذكاء اصطناعي', en: 'AI Models' },
+  });
 
 export function categoryLabel(value: string, lang: Lang): string {
   const key = categoryKey(value);
