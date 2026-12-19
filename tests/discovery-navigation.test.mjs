@@ -23,11 +23,14 @@ const {
   categoryLabel,
   categoryKey,
   categoryOptions,
+  categorySearchTerms,
   matchesCategory,
+  matchesCorpus,
   matchesDiscoveryCriteria,
   resolveQuickPathCategory,
   visibleCategoryOptions,
 } = discovery;
+const { compileQuery } = await load('normalize');
 const { DEFAULT_FILTER_STATE, parseFilterState, serializeFilterState } = filterStateLib;
 const { SAVED_DEALS_STORAGE_KEY, countValidSavedDeals } = savedDeals;
 
@@ -672,4 +675,89 @@ test('existing search, filter state and category validation contracts are unchan
   assert.equal(allState.category, 'all');
   assert.equal(serializeFilterState(allState), 'category=all');
   assert.equal(parseFilterState('?category=all', validCategories).category, null);
+});
+
+test('category display labels remain translated after search separation', () => {
+  const expected = {
+    'ai-tools': { ar: 'أدوات الذكاء الاصطناعي', en: 'AI Tools' },
+    api: { ar: 'واجهات API', en: 'APIs' },
+    coding: { ar: 'برمجة وتطوير', en: 'Coding & Development' },
+    other: { ar: 'أخرى', en: 'Other' },
+  };
+  for (const [key, labels] of Object.entries(expected)) {
+    assert.equal(categoryLabel(key, 'ar'), labels.ar);
+    assert.equal(categoryLabel(key, 'en'), labels.en);
+  }
+});
+
+test('category search terms expose the raw key and preserve pre-Phase-02B searchable labels', () => {
+  for (const key of ['ai-tools', 'api', 'coding', 'other']) {
+    const terms = categorySearchTerms(key);
+    assert.ok(terms.includes(key), `${key} raw key is a search term`);
+    const deal = makeDeal({
+      slug: `search-${key}`,
+      category: key,
+      card: 'required',
+      nameEn: 'Neutral Name',
+      descriptionEn: 'Neutral description',
+    });
+    const corpus = buildDealCorpus(deal);
+    assert.equal(matchesCorpus(corpus, key), true, `${key} remains searchable`);
+    assert.equal(matchesCorpus(corpus, compileQuery(key)), true, `${key} compiles through normalize`);
+  }
+
+  const oldSearchable = [
+    ['Cloud', ['cloud', 'سحابيات']],
+    ['Design', ['design', 'تصميم']],
+    ['Education', ['education', 'تعليم']],
+    ['AI Models', ['ai models', 'نماذج', 'ذكاء', 'اصطناعي']],
+  ];
+  for (const [category, queries] of oldSearchable) {
+    const deal = makeDeal({
+      slug: `old-${category}`,
+      category,
+      card: 'required',
+      nameEn: 'Neutral Name',
+      descriptionEn: 'Neutral description',
+    });
+    const corpus = buildDealCorpus(deal);
+    for (const query of queries) {
+      assert.equal(matchesCorpus(corpus, query), true, `${category} keeps ${query}`);
+    }
+  }
+});
+
+test('display-only translations added in Phase 02B do not automatically enter search', () => {
+  const cases = [
+    ['ai-tools', ['الذكاء', 'أدوات']],
+    ['api', ['واجهات']],
+    ['coding', ['برمجة']],
+    ['other', ['أخرى']],
+  ];
+  for (const [category, forbidden] of cases) {
+    const deal = makeDeal({
+      slug: `isolated-${category}`,
+      category,
+      card: 'required',
+      nameEn: 'Neutral Name',
+      descriptionEn: 'Neutral description',
+    });
+    const corpus = buildDealCorpus(deal);
+    for (const word of forbidden) {
+      assert.equal(
+        matchesCorpus(corpus, word),
+        false,
+        `${category} does not auto-index ${word}`,
+      );
+    }
+  }
+});
+
+test('search separation does not change filtering, URL values or corpus raw keys', () => {
+  assert.equal(matchesCategory('AI-Tools', 'ai-tools'), true);
+  assert.equal(matchesCategory('api', 'ai-tools'), false);
+  const state = parseFilterState('?category=ai-tools');
+  assert.equal(state.category, 'ai-tools');
+  assert.equal(serializeFilterState(state), 'category=ai-tools');
+  assert.deepEqual(categorySearchTerms(''), [categoryLabel('', 'ar'), categoryLabel('', 'en')]);
 });

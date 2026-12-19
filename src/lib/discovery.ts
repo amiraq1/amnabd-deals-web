@@ -48,6 +48,15 @@ const CATEGORY_TRANSLATIONS: Record<string, { ar: string; en: string }> = Object
   },
 );
 
+// Search keeps the category labels that were searchable before Phase 02B.
+// The four display-only translations added in Phase 02B are deliberately absent,
+// so display text cannot expand the search corpus by itself.
+const SEARCH_CATEGORY_TRANSLATIONS: Record<string, { ar: string; en: string }> =
+  Object.assign(Object.create(null), CATEGORY_TRANSLATIONS);
+for (const key of ['ai-tools', 'api', 'coding', 'other']) {
+  delete SEARCH_CATEGORY_TRANSLATIONS[key];
+}
+
 export function categoryLabel(value: string, lang: Lang): string {
   const key = categoryKey(value);
   if (!key) {
@@ -66,6 +75,35 @@ export function categoryLabel(value: string, lang: Lang): string {
     return translated[lang];
   }
   return value.normalize('NFC').trim().replace(/\s+/gu, ' ');
+}
+
+// Search terms are intentionally separate from display labels. A display
+// translation is not automatically indexed; only labels that were searchable
+// before Phase 02B, plus the raw category key, are returned here.
+export function categorySearchTerms(value: string): string[] {
+  const key = categoryKey(value);
+  if (!key) {
+    return [categoryLabel('', 'ar'), categoryLabel('', 'en')];
+  }
+  const normalizedValue = value.normalize('NFC').trim().replace(/\s+/gu, ' ');
+  const translated = Object.prototype.hasOwnProperty.call(
+    SEARCH_CATEGORY_TRANSLATIONS,
+    key,
+  )
+    ? SEARCH_CATEGORY_TRANSLATIONS[key]
+    : Object.prototype.hasOwnProperty.call(
+        SEARCH_CATEGORY_TRANSLATIONS,
+        normalizedValue,
+      )
+      ? SEARCH_CATEGORY_TRANSLATIONS[normalizedValue]
+      : undefined;
+  if (translated?.ar || translated?.en) {
+    const terms = [key];
+    if (translated.ar) terms.push(translated.ar);
+    if (translated.en) terms.push(translated.en);
+    return terms;
+  }
+  return [key];
 }
 
 export interface CategoryOption {
@@ -317,11 +355,9 @@ export function buildDealCorpus(deal: Deal): string {
 
   const catVal = deal.category?.value ?? '';
   if (catVal && categoryKey(catVal)) {
-    parts.push(catVal);
-    parts.push(categoryLabel(catVal, 'ar'));
-    parts.push(categoryLabel(catVal, 'en'));
+    parts.push(...categorySearchTerms(catVal));
   } else {
-    parts.push(categoryLabel('', 'ar'), categoryLabel('', 'en'));
+    parts.push(...categorySearchTerms(''));
   }
 
   if (Array.isArray(deal.benefits)) {
