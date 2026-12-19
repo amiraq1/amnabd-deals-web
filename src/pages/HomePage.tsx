@@ -1049,8 +1049,8 @@ export default function HomePage({
                 maxLength={120}
                 placeholder={
                   lang === 'ar'
-                    ? 'ابحث بالاسم أو المنفعة...'
-                    : 'Search name or benefit...'
+                    ? 'ابحث بالاسم أو الوصف أو المنفعة أو الفئة...'
+                    : 'Search by name, description, benefit or category...'
                 }
                 className="min-h-14 w-full rounded-control border border-line-control bg-surface-raised py-3 pe-12 ps-12 text-base text-ink placeholder:text-ink-muted transition-colors focus:border-brand"
               />

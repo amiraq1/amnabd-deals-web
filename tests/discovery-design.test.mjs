@@ -26,6 +26,8 @@ test('discovery paths reuse the existing filters exactly once, with accessible t
 test('masthead keeps search as the primary action and places quick paths after it', () => {
   assert.match(home, /aria-labelledby="home-masthead-title"/);
   assert.equal((home.match(/id="deal-search"/g) ?? []).length, 1);
+  assert.match(home, /'ابحث بالاسم أو الوصف أو المنفعة أو الفئة\.\.\.'/);
+  assert.match(home, /'Search by name, description, benefit or category\.\.\.'/);
   assert.match(home, /flex flex-col gap-2\.5 sm:flex-row sm:items-center/);
   assert.ok(home.indexOf('id="deal-search"') < home.indexOf('quickFilterOptions.map'));
   assert.doesNotMatch(home, /discovery-hero/);
