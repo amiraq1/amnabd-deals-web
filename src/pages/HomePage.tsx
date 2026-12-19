@@ -1047,10 +1047,9 @@ export default function HomePage({
                   onFilterChange({ q: value }, 'replace');
                 }}
                 maxLength={120}
+                aria-describedby="deal-search-hint"
                 placeholder={
-                  lang === 'ar'
-                    ? 'ابحث بالاسم أو الوصف أو المنفعة أو الفئة...'
-                    : 'Search by name, description, benefit or category...'
+                  lang === 'ar' ? 'ابحث في العروض...' : 'Search deals...'
                 }
                 className="min-h-14 w-full rounded-control border border-line-control bg-surface-raised py-3 pe-12 ps-12 text-base text-ink placeholder:text-ink-muted transition-colors focus:border-brand"
               />
@@ -1127,6 +1126,14 @@ export default function HomePage({
               </button>
             </div>
           </div>
+          <p
+            id="deal-search-hint"
+            className="mt-2.5 text-xs leading-5 text-ink-muted sm:mt-3 sm:text-sm sm:leading-6"
+          >
+            {lang === 'ar'
+              ? 'يمكنك البحث بالاسم أو الوصف أو المنفعة أو الفئة.'
+              : 'Search by name, description, benefit or category.'}
+          </p>
         </div>
       </section>
 
