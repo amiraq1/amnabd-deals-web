@@ -367,7 +367,18 @@ const config = {
       const trigger = p.locator('button[aria-controls="mobile-menu"]');
       await trigger.click();
       assert.equal(await p.locator('#mobile-menu').count(), 1);
-      await p.locator('#mobile-menu a').first().focus();
+      // Regression (2026-12-20): drawer inside the backdrop-blurred header
+      // was confined to header height and its links were clipped/covered.
+      const drawerBox = await p.locator('#mobile-menu').boundingBox();
+      assert.ok(drawerBox && drawerBox.height >= 800, `drawer height ${drawerBox?.height}`);
+      const firstLink = p.locator('#mobile-menu a').first();
+      assert.equal(await firstLink.isVisible(), true);
+      const linkBox = await firstLink.boundingBox();
+      assert.ok(
+        linkBox && linkBox.y >= 0 && linkBox.y + linkBox.height <= 844,
+        `first nav link box ${JSON.stringify(linkBox)}`
+      );
+      await firstLink.focus();
       await p.keyboard.press('Escape');
       await p.locator('#mobile-menu').waitFor({ state: 'detached' });
       assert.equal(await trigger.evaluate((element) => element === document.activeElement), true);
