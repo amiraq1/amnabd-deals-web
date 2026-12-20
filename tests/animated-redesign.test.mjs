@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -41,4 +41,36 @@ test('motion is decorative, reduced-motion aware, and does not load remote fonts
   assert.doesNotMatch(card, /onPointerMove|onMouseMove|requestAnimationFrame/);
   assert.doesNotMatch(indexHtml, /<link\b[^>]*(?:fonts\.google|fonts\.gstatic)/i);
   assert.doesNotMatch(css, /fonts\.google|fonts\.gstatic/i);
+});
+
+test('Cairo and IBM Plex Sans Arabic are self-hosted subset woff2 with OFL licenses', () => {
+  const fontFiles = [
+    'cairo-arabic.woff2',
+    'cairo-latin.woff2',
+    'ibm-plex-sans-arabic-500-arabic.woff2',
+    'ibm-plex-sans-arabic-500-latin.woff2',
+    'ibm-plex-sans-arabic-600-arabic.woff2',
+    'ibm-plex-sans-arabic-600-latin.woff2',
+  ];
+  for (const file of fontFiles) {
+    const url = new URL(`../public/fonts/${file}`, import.meta.url);
+    assert.ok(existsSync(url), `missing self-hosted font ${file}`);
+    assert.ok(statSync(url).size > 10_000, `suspiciously small font ${file}`);
+    assert.match(css, new RegExp(`url\\('/fonts/${file.replaceAll('.', '\\.')}'\\) format\\('woff2'\\)`));
+  }
+  for (const license of ['Cairo-OFL.txt', 'IBM-Plex-Sans-Arabic-OFL.txt']) {
+    const text = read(`public/fonts/${license}`);
+    assert.match(text, /SIL Open Font License, Version 1\.1/);
+  }
+  // Every @font-face is local, subset-scoped, and swaps instead of blocking.
+  const faces = css.match(/@font-face \{[^}]+\}/g) ?? [];
+  assert.equal(faces.length, fontFiles.length);
+  for (const face of faces) {
+    assert.match(face, /src: url\('\/fonts\/[^']+\.woff2'\)/);
+    assert.match(face, /font-display: swap;/);
+    assert.match(face, /unicode-range: U\+/);
+    assert.doesNotMatch(face, /https?:\/\//);
+  }
+  assert.match(css, /font-family: 'Cairo';[\s\S]*?font-weight: 200 1000;/);
+  assert.match(indexHtml, /<link rel="preload" href="\/fonts\/cairo-arabic\.woff2" as="font" type="font\/woff2" crossorigin \/>/);
 });
