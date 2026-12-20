@@ -21,7 +21,7 @@ export default function CategoryBadge({
   const Icon = icons[decoration];
   return (
     <span
-      className={`category-badge category-${decoration} inline-flex min-w-0 max-w-full items-start gap-1.5 text-sm leading-relaxed`}
+      className={`category-badge category-${decoration} inline-flex min-w-0 max-w-full items-start gap-1.5 text-sm font-bold leading-relaxed`}
     >
       <Icon aria-hidden="true" className="mt-1 h-3.5 w-3.5 shrink-0" />
       <bdi className="line-clamp-2 [overflow-wrap:anywhere]">

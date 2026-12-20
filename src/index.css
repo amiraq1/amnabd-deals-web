@@ -54,7 +54,40 @@
       sans-serif;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
-    line-height: 1.65;
+    font-weight: 500;
+    line-height: 1.8;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-family:
+      'Cairo',
+      'IBM Plex Sans Arabic',
+      'Readex Pro',
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI Arabic',
+      'Segoe UI',
+      Arial,
+      sans-serif;
+    font-weight: 900;
+  }
+
+  .tabular-nums {
+    font-family:
+      'Cairo',
+      'IBM Plex Sans Arabic',
+      'Readex Pro',
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI Arabic',
+      'Segoe UI',
+      Arial,
+      sans-serif;
   }
 
   [dir='rtl'] [class*='tracking-'] {
@@ -105,6 +138,138 @@
   animation: fade-up 0.28s cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
+/* Animated discovery masthead. The canvas is decorative and sits behind the
+   search controls; all meaningful content remains ordinary DOM text. */
+.animated-masthead {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 72% 62% at 88% -12%, rgba(39, 99, 73, 0.2), transparent 68%),
+    radial-gradient(ellipse 58% 52% at 4% 112%, rgba(27, 77, 62, 0.16), transparent 70%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.94), rgba(233, 239, 233, 0.88));
+}
+.hero-particles {
+  z-index: 0;
+  opacity: 0.72;
+}
+.animated-masthead__content {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes hero-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em) rotate(1.5deg);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+    filter: blur(0);
+  }
+}
+.hero-word {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: hero-word-in 0.72s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.rotating-word {
+  display: inline-grid;
+  min-width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+@keyframes rotating-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rotating-word__item {
+  grid-area: 1 / 1;
+  animation: rotating-word-in 0.45s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes category-marquee-ltr {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes category-marquee-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+.category-marquee {
+  overflow: hidden;
+  border-block: 1px solid var(--border);
+  padding-block: 0.65rem;
+  mask-image: linear-gradient(
+    to left,
+    transparent,
+    black 7%,
+    black 93%,
+    transparent
+  );
+}
+.category-marquee__track {
+  display: flex;
+  width: max-content;
+  gap: 0.65rem;
+  padding-inline-end: 0.65rem;
+  animation: category-marquee-ltr 34s linear infinite;
+  will-change: transform;
+}
+[dir='rtl'] .category-marquee__track {
+  animation-name: category-marquee-rtl;
+}
+.category-marquee:hover .category-marquee__track {
+  animation-play-state: paused;
+}
+.category-marquee__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.82);
+  padding: 0.42rem 0.85rem;
+  color: #24382f;
+  font-size: 0.9rem;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(19, 35, 29, 0.06);
+}
+.category-marquee__count {
+  color: #1b4d3e;
+  font-weight: 900;
+}
+
+/* Progressive scroll reveal: browsers without scroll-driven animations keep
+   the content fully visible, and reduced-motion rules below disable it. */
+@supports (animation-timeline: view()) {
+  @keyframes scroll-reveal-in {
+    from {
+      opacity: 0;
+      transform: translateY(26px) scale(0.992);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  .scroll-reveal {
+    animation: scroll-reveal-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 32%;
+  }
+}
+
 @keyframes shimmer {
   0% {
     background-position: -500px 0;
@@ -139,6 +304,11 @@
   .skeleton {
     background-image: none;
   }
+
+  .deal-spotlight:hover,
+  .deal-spotlight:focus-within {
+    transform: none;
+  }
 }
 
 /* Matcha atmospheric hero and spotlight surfaces */
@@ -155,7 +325,12 @@
   background-image: linear-gradient(180deg, rgba(19, 35, 29, 0.02) 0%, rgba(19, 35, 29, 0) 100%);
   border-color: var(--border);
   box-shadow: var(--shadow-card);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  transform-style: preserve-3d;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.28s ease,
+    background-color 0.2s ease,
+    transform 0.34s cubic-bezier(0.23, 1, 0.32, 1);
 }
 .deal-spotlight::before {
   content: '';
@@ -169,11 +344,21 @@
 .deal-spotlight:focus-within::before {
   border-color: #1b4d3e;
 }
+.deal-spotlight:focus-within {
+  transform: translateY(-3px);
+}
 @media (hover: hover) and (pointer: fine) {
   .deal-spotlight:hover {
     background-color: #eef5f1;
+    background-image:
+      radial-gradient(circle at 50% -12%, rgba(39, 99, 73, 0.24), transparent 46%),
+      linear-gradient(180deg, rgba(19, 35, 29, 0.02) 0%, rgba(19, 35, 29, 0) 100%);
     border-color: var(--border-hover);
-    box-shadow: var(--shadow-card-hover);
+    box-shadow:
+      0 22px 42px rgba(27, 77, 62, 0.24),
+      0 0 0 1px rgba(27, 77, 62, 0.18),
+      0 0 34px rgba(39, 99, 73, 0.16);
+    transform: perspective(900px) rotateX(2.2deg) rotateY(-2.2deg) translateY(-5px);
   }
   .deal-spotlight:hover::before {
     border-color: rgba(27, 77, 62, 0.35);

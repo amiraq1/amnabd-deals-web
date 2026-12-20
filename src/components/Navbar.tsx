@@ -243,10 +243,10 @@ export function Navbar({ route, navigate, savedCount }: NavbarProps) {
             onClick={(e) => go(e, { name: 'home' })}
             className={`group flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg ${focusRing}`}
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line bg-surface-raised text-xs font-bold text-stone-100 transition-colors group-hover:border-emerald-500/50 group-hover:text-emerald-400">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-line bg-surface-raised font-heading text-sm font-black text-stone-100 transition-colors group-hover:border-emerald-500/50 group-hover:text-emerald-400">
               {lang === 'ar' ? 'ن' : 'N'}
             </span>
-            <span className="truncate font-heading text-lg font-bold tracking-tight text-stone-100">
+            <span className="truncate font-heading text-xl font-black tracking-tight text-stone-100">
               {t.brand}
             </span>
           </a>

@@ -149,7 +149,7 @@ export default function DealDetailPage({
             <div className="flex w-full min-w-0 flex-1 items-start gap-3.5">
               <DealIcon deal={deal} size="lg" className="shrink-0" />
               <div className="min-w-0 flex-1">
-                <h1 className="font-heading text-2xl font-bold leading-relaxed text-ink [overflow-wrap:anywhere]">
+                <h1 className="font-heading text-3xl font-black leading-relaxed text-ink [overflow-wrap:anywhere]">
                   <bdi>{displayName}</bdi>
                 </h1>
                 {lang === 'ar' &&
@@ -166,7 +166,7 @@ export default function DealDetailPage({
             </div>
           </div>
 
-          <p className="mt-4 text-base leading-relaxed text-stone-300">
+          <p className="mt-4 text-lg font-semibold leading-9 text-stone-300">
             {description}
           </p>
 
