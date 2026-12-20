@@ -156,13 +156,14 @@ test('CSP keeps external sources scoped and audited surfaces avoid remote assets
     "object-src 'none'",
     "form-action 'self'",
     "script-src 'self'",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self'",
+    "font-src 'self'",
     "img-src 'self' data: https://cdn.simpleicons.org https://www.google.com/s2/",
     "connect-src 'self' https://*.supabase.co",
     "worker-src 'self'",
   ]) assert.ok(policy.includes(directive), `CSP includes ${directive}`);
   assert.doesNotMatch(policy, /frame-ancestors|unsafe-inline|unsafe-eval/i);
+  assert.doesNotMatch(policy, /fonts\.googleapis\.com|fonts\.gstatic\.com/i);
   assert.doesNotMatch(read('src/pages/DealDetailPage.tsx'), /<style>|style\.(?:setProperty|removeProperty)/);
   assert.doesNotMatch(read('src/components/ScrollToTop.tsx'), /style\s*=/);
   assert.doesNotMatch(read('index.html'), /<link\b[^>]*(?:fonts\.google|fonts\.gstatic)/i);
