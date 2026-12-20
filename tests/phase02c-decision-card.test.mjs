@@ -277,6 +277,185 @@ test('key condition: no duplicate text when it also matches the editorial summar
   assert.equal(html.split(text).length - 1, 1);
 });
 
+function countOccurrences(html, text) {
+  return html.split(text).length - 1;
+}
+
+function withKnownCardRequirement(overrides = {}) {
+  const base = makeDeal();
+  return makeDeal({
+    ...overrides,
+    eligibility: { ...base.eligibility, card_required: 'required' },
+  });
+}
+
+test('summary dedupe: Unknown appears exactly once when all editorial fields are empty', () => {
+  const deal = withKnownCardRequirement({
+    key_condition: null,
+    headline_value: null,
+    description_ar: '',
+    description_en: '',
+  });
+  const en = renderCard('en', deal);
+  assert.equal(countOccurrences(en, 'Unknown'), 1);
+  assert.ok(en.includes('Key condition'));
+  const ar = renderCard('ar', deal);
+  assert.equal(countOccurrences(ar, 'غير معلوم'), 1);
+  assert.ok(ar.includes('أهم قيد أو شرط'));
+});
+
+test('summary dedupe: description shows without an extra Unknown when the key condition is missing', () => {
+  const en = renderCard(
+    'en',
+    withKnownCardRequirement({
+      key_condition: null,
+      headline_value: null,
+      description_en: 'Recorded English description',
+    })
+  );
+  assert.equal(countOccurrences(en, 'Recorded English description'), 1);
+  assert.equal(countOccurrences(en, 'Unknown'), 1);
+  const ar = renderCard(
+    'ar',
+    withKnownCardRequirement({
+      key_condition: null,
+      headline_value: null,
+      description_ar: 'وصف عربي مسجل',
+    })
+  );
+  assert.equal(countOccurrences(ar, 'وصف عربي مسجل'), 1);
+  assert.equal(countOccurrences(ar, 'غير معلوم'), 1);
+});
+
+test('summary dedupe: key condition shows alone without an extra Unknown when no editorial text exists', () => {
+  const condition = 'Only for verified accounts.';
+  const en = renderCard(
+    'en',
+    withKnownCardRequirement({
+      key_condition: condition,
+      headline_value: null,
+      description_en: '',
+    })
+  );
+  assert.equal(countOccurrences(en, condition), 1);
+  assert.equal(countOccurrences(en, 'Unknown'), 0);
+  const ar = renderCard(
+    'ar',
+    withKnownCardRequirement({
+      key_condition: condition,
+      headline_value: null,
+      description_ar: '',
+    })
+  );
+  assert.equal(countOccurrences(ar, condition), 1);
+  assert.equal(countOccurrences(ar, 'غير معلوم'), 0);
+});
+
+test('summary fallback: description shows when headline equals the key condition', () => {
+  const condition = 'Only for verified accounts.';
+  const description = 'Includes access to the developer dashboard.';
+  const html = renderCard(
+    'en',
+    makeDeal({
+      key_condition: condition,
+      headline_value: condition,
+      description_en: description,
+    })
+  );
+  assert.equal(countOccurrences(html, description), 1);
+  assert.equal(countOccurrences(html, condition), 1);
+});
+
+test('summary fallback (Arabic): description shows when headline equals the key condition', () => {
+  const condition = 'للمستخدمين الموثقين فقط.';
+  const description = 'يشمل الوصول إلى لوحة المطور.';
+  const html = renderCard(
+    'ar',
+    makeDeal({
+      key_condition: condition,
+      headline_value: condition,
+      description_ar: description,
+    })
+  );
+  assert.equal(countOccurrences(html, description), 1);
+  assert.equal(countOccurrences(html, condition), 1);
+});
+
+test('summary fallback: description shows when headline is empty or whitespace and differs from the condition', () => {
+  for (const headline of [undefined, null, '', '   ', '\t\n']) {
+    const condition = 'Only for verified accounts.';
+    const description = 'Includes access to the developer dashboard.';
+    const html = renderCard(
+      'en',
+      makeDeal({
+        key_condition: condition,
+        headline_value: headline,
+        description_en: description,
+      })
+    );
+    assert.equal(countOccurrences(html, description), 1, `headline=${String(headline)}`);
+    assert.equal(countOccurrences(html, condition), 1, `headline=${String(headline)}`);
+  }
+});
+
+test('summary precedence: headline stays before description when it differs from the key condition', () => {
+  const condition = 'Only for verified accounts.';
+  const headline = 'Student offer.';
+  const description = 'Includes access to the developer dashboard.';
+  const html = renderCard(
+    'en',
+    makeDeal({
+      key_condition: condition,
+      headline_value: headline,
+      description_en: description,
+    })
+  );
+  assert.equal(countOccurrences(html, headline), 1);
+  assert.equal(countOccurrences(html, description), 0);
+  assert.equal(countOccurrences(html, condition), 1);
+});
+
+test('summary whitespace normalization: blank fields and padded matches do not duplicate text', () => {
+  const condition = 'Only for verified accounts.';
+  const blank = renderCard(
+    'en',
+    withKnownCardRequirement({
+      key_condition: `  ${condition}  `,
+      headline_value: '   ',
+      description_en: '\t\n',
+    })
+  );
+  assert.equal(countOccurrences(blank, condition), 1);
+  assert.equal(countOccurrences(blank, '  Only for verified accounts.  '), 0);
+  assert.equal(countOccurrences(blank, 'Unknown'), 0);
+
+  const paddedMatch = renderCard(
+    'en',
+    withKnownCardRequirement({
+      key_condition: `  ${condition}  `,
+      headline_value: `\t${condition}\n`,
+      description_en: ` ${condition} `,
+    })
+  );
+  assert.equal(countOccurrences(paddedMatch, condition), 1);
+  assert.equal(countOccurrences(paddedMatch, `\t${condition}\n`), 0);
+  assert.equal(countOccurrences(paddedMatch, 'Unknown'), 0);
+
+  const headline = 'Student offer.';
+  const description = 'Includes access to the developer dashboard.';
+  const paddedDistinct = renderCard(
+    'en',
+    makeDeal({
+      key_condition: `  ${condition}  `,
+      headline_value: `  ${headline}  `,
+      description_en: `  ${description}  `,
+    })
+  );
+  assert.equal(countOccurrences(paddedDistinct, condition), 1);
+  assert.equal(countOccurrences(paddedDistinct, headline), 1);
+  assert.equal(countOccurrences(paddedDistinct, description), 0);
+});
+
 test('editorial headline and description remain visible without a key condition', () => {
   const headline = renderCard('en', makeDeal({ headline_value: 'Recorded headline' }));
   assert.ok(headline.includes('Recorded headline'));

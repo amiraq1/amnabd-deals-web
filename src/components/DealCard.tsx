@@ -60,16 +60,13 @@ function DealCard({
   const unknown = isAr ? 'غير معلوم' : 'Unknown';
 
   const keyword = trimmedText(deal.key_condition);
-  const editorialSummary =
-    trimmedText(deal.headline_value) ||
-    trimmedText(isAr ? deal.description_ar : deal.description_en);
-  const summaryText = editorialSummary
-    ? editorialSummary === keyword
-      ? ''
-      : editorialSummary
-    : keyword
-      ? ''
-      : unknown;
+  // Pick the first recorded editorial text that is not blank and not the same
+  // as the key condition. Unknown is shown only in the key condition box.
+  const editorialSummary = [
+    trimmedText(deal.headline_value),
+    trimmedText(isAr ? deal.description_ar : deal.description_en),
+  ].find((candidate) => candidate !== '' && candidate !== keyword);
+  const summaryText = editorialSummary ?? '';
 
   const cardRequirement = requirementState(deal.eligibility?.card_required);
   const cardRequirementLabel =
