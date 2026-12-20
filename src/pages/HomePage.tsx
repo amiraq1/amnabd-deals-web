@@ -17,18 +17,23 @@ import type { Deal, FilterState, SiteConfig, SortOption } from '@/types';
 import { useLanguage } from '@/context/language';
 import {
   buildDealCorpus,
+  buildQuickPathDefinitions,
   categoryOptions,
-  matchesCategory,
-  matchesCorpus,
+  matchesDiscoveryCriteria,
+  visibleCategoryOptions,
 } from '@/lib/discovery';
-import { matchesEligibility } from '@/lib/eligibility';
+import type {
+  DiscoveryFilterOverrides,
+  DiscoveryFilterValues,
+  DiscoveryMatchContext,
+  QuickPathKey,
+} from '@/lib/discovery';
 import { compileQuery } from '@/lib/normalize';
 import { parseCalendarDate } from '@/lib/instants';
 import { reviewDateLabel } from '@/lib/format';
 import { tristateLabel } from '@/lib/tristate';
 import { classifyDeadline, deadlineTierLabel, sortDeals } from '@/lib/dealSort';
 import { getTimingState } from '@/lib/dealTiming';
-import { countryAvailability } from '@/lib/countryAvailability';
 import { copyLink } from '@/lib/share';
 import { DEFAULT_FILTER_STATE, cleanQuery } from '@/lib/filterState';
 import DealCard from '@/components/DealCard';
@@ -193,21 +198,23 @@ export default function HomePage({
     [filterState.q],
   );
   const categories = useMemo(() => categoryOptions(deals, lang), [deals, lang]);
-  // Compact category bar: top 8 by count, selected always visible, rest behind More.
-  const visibleCategories = useMemo(() => {
-    if (showAllCategories || categories.length <= 8) return categories;
-    const top = [...categories]
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 8);
-    const selected = categories.find(
-      (opt) =>
-        (opt.key === '' && filterState.uncategorized) ||
-        (opt.key !== '' && filterState.category === opt.key),
-    );
-    const visible =
-      selected && !top.includes(selected) ? [...top, selected] : top;
-    return categories.filter((opt) => visible.includes(opt));
-  }, [categories, showAllCategories, filterState.category, filterState.uncategorized]);
+  // Compact category bar: top 8 by usage, selected always visible, rest behind More.
+  const visibleCategories = useMemo(
+    () =>
+      visibleCategoryOptions(categories, {
+        category: filterState.category,
+        uncategorized: filterState.uncategorized,
+        lang,
+        showAll: showAllCategories,
+      }),
+    [
+      categories,
+      filterState.category,
+      filterState.uncategorized,
+      lang,
+      showAllCategories,
+    ],
+  );
   const countryOptions = useMemo(
     () =>
       Array.from(
@@ -243,7 +250,7 @@ export default function HomePage({
 
   const overview = config?.overview?.[lang] ?? {};
 
-  // Active deals (excluding expired) for counters and hero stats
+  // Active deals (excluding expired) used to discover use-case chips
   const activeDeals = useMemo(
     // Expiry comes from the shared timing model, not from the status alone.
     () =>
@@ -283,117 +290,19 @@ export default function HomePage({
     return minDays;
   }, [deals, referenceNow]);
 
-  // Available use-cases extracted from active deals
-  const useCaseOptions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const deal of activeDeals) {
-      for (const uc of deal.use_cases ?? []) {
-        counts.set(uc, (counts.get(uc) ?? 0) + 1);
-      }
-    }
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([value, count]) => {
-        const localized = USE_CASE_LABELS[value];
-        const label = localized
-          ? lang === 'ar'
-            ? localized.ar
-            : localized.en
-          : value;
-        return { value, label, count };
-      });
-  }, [activeDeals, lang]);
-
-  const toggleUseCase = (uc: string) => {
-    onFilterChange({ useCases: selectedUseCases.includes(uc)
-      ? selectedUseCases.filter((item) => item !== uc)
-      : [...selectedUseCases, uc] }, 'push');
-  };
-
-  // Unified matcher for filtering & smart empty state calculation
-  const matchesAllCriteria = useCallback(
-    (
-      deal: Deal,
-      overrides?: {
-        q?: string;
-        category?: string | null;
-        uncategorized?: boolean;
-        useCases?: string[];
-        applicant?: 'all' | 'any';
-        card?: 'all' | 'not_required';
-        country?: string;
-        countryStatus?: FilterState['countryStatus'];
-        endingSoon?: boolean;
-        saved?: boolean;
-      },
-    ) => {
-      const q = overrides?.q !== undefined ? overrides.q : filterState.q;
-      const category =
-        overrides?.category !== undefined
-          ? overrides.category
-          : filterState.category;
-      const uncategorized =
-        overrides?.uncategorized !== undefined
-          ? overrides.uncategorized
-          : filterState.uncategorized;
-      const useCases =
-        overrides?.useCases !== undefined
-          ? overrides.useCases
-          : selectedUseCases;
-      const applicant =
-        overrides?.applicant !== undefined
-          ? overrides.applicant
-          : filterState.applicant;
-      const card =
-        overrides?.card !== undefined ? overrides.card : filterState.card;
-      const country =
-        overrides?.country !== undefined
-          ? overrides.country
-          : filterState.country;
-      const countryStatus =
-        overrides?.countryStatus !== undefined
-          ? overrides.countryStatus
-          : filterState.countryStatus;
-      const isEndingSoon =
-        overrides?.endingSoon !== undefined ? overrides.endingSoon : endingSoon;
-      const saved =
-        overrides?.saved !== undefined ? overrides.saved : savedOnly;
-
-      if (saved && !savedSet.has(deal.slug)) return false;
-      if (uncategorized && !matchesCategory(deal.category.value, ''))
-        return false;
-      if (category !== null && !matchesCategory(deal.category?.value, category))
-        return false;
-      if (!matchesEligibility(deal.eligibility, applicant, card)) return false;
-      if (
-        country.trim() &&
-        countryStatus !== 'all' &&
-        countryAvailability(deal, country) !== countryStatus
-      )
-        return false;
-      if (
-        isEndingSoon &&
-        getTimingState(deal, referenceNow).offer.state !== 'ending_soon'
-      )
-        return false;
-
-      // OR logic for multiple use_cases
-      if (
-        useCases.length > 0 &&
-        !useCases.some((uc) => deal.use_cases?.includes(uc))
-      ) {
-        return false;
-      }
-
-      if (q.trim()) {
-        const groups =
-          overrides?.q !== undefined ? compileQuery(q) : queryGroups;
-        const corpus = corpora.get(deal.id) ?? buildDealCorpus(deal);
-        if (!matchesCorpus(corpus, groups)) return false;
-      }
-
-      return true;
-    },
+  const discoveryFilterValues = useMemo<DiscoveryFilterValues>(
+    () => ({
+      q: filterState.q,
+      category: filterState.category,
+      uncategorized: filterState.uncategorized,
+      useCases: selectedUseCases,
+      applicant: filterState.applicant,
+      card: filterState.card,
+      country: filterState.country,
+      countryStatus: filterState.countryStatus,
+      endingSoon,
+      savedOnly,
+    }),
     [
       filterState.q,
       filterState.category,
@@ -405,12 +314,69 @@ export default function HomePage({
       selectedUseCases,
       endingSoon,
       savedOnly,
-      savedSet,
-      queryGroups,
-      corpora,
-      referenceNow,
     ],
   );
+
+  const discoveryMatchContext = useMemo<DiscoveryMatchContext>(
+    () => ({
+      referenceNow,
+      corpora,
+      savedSet,
+      queryGroups,
+    }),
+    [referenceNow, corpora, savedSet, queryGroups],
+  );
+
+  // Unified matcher for filtering, shortcut counts and smart empty states.
+  const matchesAllCriteria = useCallback(
+    (deal: Deal, overrides?: DiscoveryFilterOverrides) =>
+      matchesDiscoveryCriteria(
+        deal,
+        discoveryFilterValues,
+        discoveryMatchContext,
+        overrides,
+      ),
+    [discoveryFilterValues, discoveryMatchContext],
+  );
+
+  // Available use-cases extracted from active deals; each count uses the same
+  // matcher as toggleUseCase, keeping other active filters in place.
+  const useCaseOptions = useMemo(() => {
+    const baseCounts = new Map<string, number>();
+    for (const deal of activeDeals) {
+      for (const uc of deal.use_cases ?? []) {
+        baseCounts.set(uc, (baseCounts.get(uc) ?? 0) + 1);
+      }
+    }
+    return Array.from(baseCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([value]) => {
+        const localized = USE_CASE_LABELS[value];
+        const label = localized
+          ? lang === 'ar'
+            ? localized.ar
+            : localized.en
+          : value;
+        const isSelected = selectedUseCases.includes(value);
+        const useCases = isSelected
+          ? selectedUseCases
+          : [...selectedUseCases, value];
+        return {
+          value,
+          label,
+          count: deals.filter((deal) =>
+            matchesAllCriteria(deal, { useCases }),
+          ).length,
+          isSelected,
+        };
+      });
+  }, [activeDeals, deals, lang, matchesAllCriteria, selectedUseCases]);
+
+  const toggleUseCase = (uc: string) => {
+    onFilterChange({ useCases: selectedUseCases.includes(uc)
+      ? selectedUseCases.filter((item) => item !== uc)
+      : [...selectedUseCases, uc] }, 'push');
+  };
 
   const filtered = useMemo(() => {
     if (filterState.categoryValidation === 'pending') return [];
@@ -440,99 +406,44 @@ export default function HomePage({
     onResetFilters();
   };
 
-  // Quick filter options with accurate non-expired counts
-  const quickFilterOptions = useMemo(
-    () => [
-      {
-        key: 'noCard' as const,
-        label: lang === 'ar' ? 'بدون بطاقة' : 'No card required',
-        count: activeDeals.filter(
-          (d) => d.eligibility?.card_required === 'not_required',
-        ).length,
-        isActive: filterState.card === 'not_required',
-        onToggle: () =>
-          onFilterChange(
-            {
-              card:
-                filterState.card === 'not_required' ? 'all' : 'not_required',
-            },
-            'push',
-          ),
+  // Shortcut counts come from the same matcher and override that activation uses.
+  const quickFilterOptions = useMemo(() => {
+    const quickLabels: Record<QuickPathKey, string> = {
+      noCard: lang === 'ar' ? 'بدون بطاقة' : 'No card required',
+      aiTools: lang === 'ar' ? 'أدوات AI' : 'AI tools',
+      cloud: lang === 'ar' ? 'سحابيات' : 'Cloud',
+      apis: 'APIs',
+      endingSoon: lang === 'ar' ? 'ينتهي قريبًا' : 'Ending soon',
+    };
+    return buildQuickPathDefinitions({
+      state: {
+        card: filterState.card,
+        category: filterState.category,
+        uncategorized: filterState.uncategorized,
+        endingSoon,
       },
-      ...(
-        [
-          {
-            key: 'aiTools' as const,
-            label: lang === 'ar' ? 'أدوات AI' : 'AI tools',
-            candidates: [
-              'ai models',
-              'نماذج ذكاء اصطناعي',
-              'ai_tool',
-              'ai',
-              'أدوات ذكاء اصطناعي',
-              'صوت وذكاء اصطناعي',
-            ],
-          },
-          {
-            key: 'cloud' as const,
-            label: lang === 'ar' ? 'سحابيات' : 'Cloud',
-            candidates: ['cloud', 'سحابيات', 'استضافة وسحابيات'],
-          },
-          {
-            key: 'apis' as const,
-            label: 'APIs',
-            candidates: [
-              'api',
-              'apis',
-              'استضافة وبوابات ai',
-              'بوابات api',
-            ],
-          },
-        ] as const
-      ).map((shortcut) => {
-        // Resolve against live category values only; never invent a category.
-        const option = categories.find((opt) =>
-          (shortcut.candidates as readonly string[]).includes(opt.key),
-        );
-        const isActive =
-          option !== undefined && filterState.category === option.key;
-        return {
-          key: shortcut.key,
-          label: shortcut.label,
-          count: option?.count ?? 0,
-          isActive,
-          onToggle: () =>
-            option &&
-            onFilterChange(
-              {
-                category: isActive ? null : option.key,
-                uncategorized: false,
-              },
-              'push',
-            ),
-        };
-      }),
-      {
-        key: 'endingSoon' as const,
-        label: lang === 'ar' ? 'ينتهي قريبًا' : 'Ending soon',
-        count: activeDeals.filter(
-          (d) => getTimingState(d, referenceNow).offer.state === 'ending_soon',
-        ).length,
-        isActive: endingSoon,
-        onToggle: () => onFilterChange({ endingSoon: !endingSoon }, 'push'),
-      },
-    ],
-    [
-      activeDeals,
       categories,
-      filterState.card,
-      filterState.category,
-      endingSoon,
-      lang,
-      onFilterChange,
-      referenceNow,
-    ],
-  );
+      countMatching: (overrides) =>
+        deals.filter((deal) => matchesAllCriteria(deal, overrides)).length,
+    }).map((definition) => ({
+      ...definition,
+      label: quickLabels[definition.key],
+      onToggle: () => {
+        if (!definition.available) return;
+        onFilterChange(definition.update, 'push');
+      },
+    }));
+  }, [
+    categories,
+    deals,
+    endingSoon,
+    filterState.card,
+    filterState.category,
+    filterState.uncategorized,
+    lang,
+    matchesAllCriteria,
+    onFilterChange,
+  ]);
 
   // The spotlight is a prefix of the same list, never a separate review-date sort.
   const newestDeals = useMemo(
@@ -1313,7 +1224,7 @@ export default function HomePage({
       {/* 3. Quick discovery paths reuse the existing filters with a lighter visual weight */}
       <section
         aria-labelledby="home-quick-paths-title"
-        className="mt-6 border-t border-line-subtle pt-5 sm:mt-8"
+        className="mt-5 border-t border-line-subtle pt-4 sm:mt-7 sm:pt-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h2
@@ -1340,7 +1251,7 @@ export default function HomePage({
             <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
           </a>
         </div>
-        <p className="mt-0.5 text-xs leading-relaxed text-ink-muted sm:text-sm">
+        <p className="mt-0.5 text-xs leading-5 text-ink-muted sm:text-sm">
           {lang === 'ar'
             ? 'اختصارات لتصفية العروض حسب احتياجك'
             : 'Quick paths to offers that fit your needs'}
@@ -1380,7 +1291,7 @@ export default function HomePage({
         </div>
 
         {useCaseOptions.length > 0 && (
-          <div className="mt-3 flex items-center gap-3 sm:mt-4 sm:flex-wrap">
+          <div className="mt-2.5 flex items-center gap-3 sm:mt-3 sm:flex-wrap">
             <p
               id="home-use-case-label"
               className="shrink-0 text-xs font-semibold text-ink-muted"
@@ -1393,15 +1304,15 @@ export default function HomePage({
               className="-mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
             >
               {useCaseOptions.map((uc) => {
-                const isSelected = selectedUseCases.includes(uc.value);
                 return (
                   <button
                     key={uc.value}
                     type="button"
-                    aria-pressed={isSelected}
+                    aria-pressed={uc.isSelected}
+                    disabled={uc.count === 0 && !uc.isSelected}
                     onClick={() => toggleUseCase(uc.value)}
-                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs sm:text-sm font-medium transition-[colors,transform] duration-150 active:scale-[0.95] tabular-nums ${
-                      isSelected
+                    className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs sm:text-sm font-medium transition-[colors,transform] duration-150 active:scale-[0.95] tabular-nums disabled:cursor-not-allowed disabled:opacity-40 ${
+                      uc.isSelected
                         ? 'border-brand/50 bg-emerald-500/10 text-brand font-semibold'
                         : 'border-line bg-transparent text-ink-secondary hover:border-line-hover hover:text-ink'
                     }`}
@@ -1462,112 +1373,135 @@ export default function HomePage({
           </div>
         )}
 
-        {/* Categories Bar: صف أفقي قابل للتمرير على الجوال، ويلتف على الشاشات الأكبر */}
-        <div
-          role="group"
-          aria-label={lang === 'ar' ? 'فئات العروض' : 'Deal categories'}
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 py-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
-        >
-          <button
-            type="button"
-            onClick={() =>
-              onFilterChange({ category: null, uncategorized: false }, 'push')
-            }
-            aria-pressed={
-              filterState.category === null && !filterState.uncategorized
-            }
-            className={`${categoryButtonBase} ${
-              filterState.category === null && !filterState.uncategorized
-                ? categoryActive
-                : categoryIdle
-            }`}
-          >
-            {filterState.category === null && !filterState.uncategorized && (
-              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-            )}
-            {lang === 'ar' ? 'كل الفئات' : 'All categories'}{' '}
-            <span className="text-sm font-normal">
-              ({deals.length.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')})
-            </span>
-          </button>
+        {/* Categories and saved deals are separate groups: categories classify
+            offers, while saved is a personal list stored in this browser. */}
+        <div className="mt-4 border-t border-line-subtle pt-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
+              {lang === 'ar' ? 'الفئات' : 'Categories'}
+            </h2>
+            <div
+              role="group"
+              aria-labelledby="home-saved-title"
+              className="flex items-center gap-2"
+            >
+              <span
+                id="home-saved-title"
+                className="text-xs font-semibold text-ink-muted"
+              >
+                {lang === 'ar' ? 'المحفوظات' : 'Saved deals'}
+              </span>
+              <button
+                type="button"
+                onClick={() => onFilterChange({ savedOnly: !savedOnly }, 'push')}
+                aria-describedby="saved-deals-scope"
+                aria-pressed={savedOnly}
+                className={`${categoryButtonBase} ${
+                  savedOnly ? categoryActive : categoryIdle
+                }`}
+              >
+                <Bookmark
+                  className={`h-3.5 w-3.5 ${
+                    savedOnly
+                      ? 'fill-stone-100 text-stone-100'
+                      : 'text-stone-400'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{lang === 'ar' ? 'المحفوظة' : 'Saved'}</span>
+                <span className="text-sm font-normal">
+                  (
+                  {validSavedCount.toLocaleString(
+                    lang === 'ar' ? 'ar-EG' : 'en-US',
+                  )}
+                  )
+                </span>
+              </button>
+            </div>
+          </div>
 
-          <button
-            type="button"
-            onClick={() => onFilterChange({ savedOnly: !savedOnly }, 'push')}
-            aria-describedby="saved-deals-scope"
-            aria-pressed={savedOnly}
-            className={`${categoryButtonBase} inline-flex items-center gap-1.5 ${
-              savedOnly ? `${categoryActive}  ` : categoryIdle
-            }`}
+          <div
+            role="group"
+            aria-label={lang === 'ar' ? 'فئات العروض' : 'Deal categories'}
+            className="-mx-4 mt-1.5 flex gap-2 overflow-x-auto px-4 py-2 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
           >
-            <Bookmark
-              className={`h-3.5 w-3.5 ${
-                savedOnly ? 'fill-stone-100 text-stone-100' : 'text-stone-400'
-              }`}
-            />
-            <span>{lang === 'ar' ? 'المحفوظة' : 'Saved'}</span>
-            <span className="text-sm font-normal">
-              (
-              {validSavedCount.toLocaleString(
-                lang === 'ar' ? 'ar-EG' : 'en-US',
-              )}
-              )
-            </span>
-          </button>
-
-          {visibleCategories.map((opt) => (
             <button
-              key={`category:${opt.key}`}
               type="button"
               onClick={() =>
-                onFilterChange(
-                  { category: opt.key || null, uncategorized: opt.key === '' },
-                  'push',
-                )
+                onFilterChange({ category: null, uncategorized: false }, 'push')
               }
               aria-pressed={
-                opt.key === ''
-                  ? filterState.uncategorized
-                  : filterState.category === opt.key
+                filterState.category === null && !filterState.uncategorized
               }
               className={`${categoryButtonBase} ${
-                (
-                  opt.key === ''
-                    ? filterState.uncategorized
-                    : filterState.category === opt.key
-                )
+                filterState.category === null && !filterState.uncategorized
                   ? categoryActive
                   : categoryIdle
               }`}
             >
-              {(opt.key === ''
-                ? filterState.uncategorized
-                : filterState.category === opt.key) && (
+              {filterState.category === null && !filterState.uncategorized && (
                 <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
               )}
-              <bdi>{opt.label}</bdi>{' '}
+              {lang === 'ar' ? 'كل الفئات' : 'All categories'}{' '}
               <span className="text-sm font-normal">
-                ({opt.count.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')})
+                ({deals.length.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')})
               </span>
             </button>
-          ))}
 
-          {categories.length > 8 && (
-            <button
-              type="button"
-              onClick={() => setShowAllCategories((v) => !v)}
-              aria-expanded={showAllCategories}
-              className={`${categoryButtonBase} ${categoryIdle}`}
-            >
-              {showAllCategories
-                ? lang === 'ar'
-                  ? 'عرض أقل'
-                  : 'Show less'
-                : lang === 'ar'
-                  ? `المزيد (${(categories.length - visibleCategories.length).toLocaleString('ar-EG')})`
-                  : `More (${categories.length - visibleCategories.length})`}
-            </button>
-          )}
+            {visibleCategories.map((opt) => (
+              <button
+                key={`category:${opt.key}`}
+                type="button"
+                onClick={() =>
+                  onFilterChange(
+                    { category: opt.key || null, uncategorized: opt.key === '' },
+                    'push',
+                  )
+                }
+                aria-pressed={
+                  opt.key === ''
+                    ? filterState.uncategorized
+                    : filterState.category === opt.key
+                }
+                className={`${categoryButtonBase} ${
+                  (
+                    opt.key === ''
+                      ? filterState.uncategorized
+                      : filterState.category === opt.key
+                  )
+                    ? categoryActive
+                    : categoryIdle
+                }`}
+              >
+                {(opt.key === ''
+                  ? filterState.uncategorized
+                  : filterState.category === opt.key) && (
+                  <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+                )}
+                <bdi>{opt.label}</bdi>{' '}
+                <span className="text-sm font-normal">
+                  ({opt.count.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')})
+                </span>
+              </button>
+            ))}
+
+            {categories.length > 8 && (
+              <button
+                type="button"
+                onClick={() => setShowAllCategories((v) => !v)}
+                aria-expanded={showAllCategories}
+                className={`${categoryButtonBase} ${categoryIdle}`}
+              >
+                {showAllCategories
+                  ? lang === 'ar'
+                    ? 'عرض أقل'
+                    : 'Show less'
+                  : lang === 'ar'
+                    ? `المزيد (${(categories.length - visibleCategories.length).toLocaleString('ar-EG')})`
+                    : `More (${categories.length - visibleCategories.length})`}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Sort controls; quick paths live in the discovery hero above. */}
