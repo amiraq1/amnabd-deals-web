@@ -37,6 +37,13 @@ import { getTimingState } from '@/lib/dealTiming';
 import { copyLink } from '@/lib/share';
 import { DEFAULT_FILTER_STATE, cleanQuery } from '@/lib/filterState';
 import DealCard from '@/components/DealCard';
+import {
+  AnimatedCounter,
+  AnimatedWords,
+  CategoryMarquee,
+  HeroParticles,
+  RotatingWord,
+} from '@/components/AnimatedDiscovery';
 import InfoBanner from '@/components/InfoBanner';
 import ScrollToTop from '@/components/ScrollToTop';
 import { useSavedDeals } from '@/hooks/useSavedDeals';
@@ -260,10 +267,46 @@ export default function HomePage({
     [deals, referenceNow],
   );
 
-  const activeCountLabel =
-    lang === 'ar'
-      ? `${deals.length.toLocaleString('ar-EG')} عرضًا في الدليل`
-      : `${deals.length.toLocaleString('en-US')} offers in the directory`;
+  const mastheadTitle = pick({
+    ar: overview.title ?? 'أرصدة وأدوات ذكاء اصطناعي مع روابط مصادرها',
+    en:
+      config?.overview?.en?.title ??
+      'AI Tool Deals, Credits & Benefits with Source Links',
+  });
+  const mastheadSubtitle = pick({
+    ar:
+      overview.subtitle ??
+      'دليل يربطك بروابط المصادر لمنافع وحزم أدوات الذكاء الاصطناعي مع عرض شروط الأهلية والأدلة.',
+    en:
+      config?.overview?.en?.subtitle ??
+      'A documented directory linking you to source pages for AI benefits, with eligibility terms and evidence.',
+  });
+  const rotatingWords = useMemo(
+    () =>
+      lang === 'ar'
+        ? [
+            'أدوات الذكاء الاصطناعي',
+            'الحوسبة السحابية',
+            'روابط المصادر',
+            'شروط الأهلية',
+          ]
+        : ['AI tools', 'cloud services', 'official sources', 'eligibility terms'],
+    [lang],
+  );
+  const mastheadStats = [
+    {
+      value: deals.length,
+      label: lang === 'ar' ? 'عرضًا في الدليل' : 'offers in the directory',
+    },
+    {
+      value: categories.length,
+      label: lang === 'ar' ? 'فئة للتصفح' : 'categories to browse',
+    },
+    {
+      value: activeDeals.length,
+      label: lang === 'ar' ? 'عرضًا غير منتهٍ' : 'non-expired offers',
+    },
+  ];
 
   const ctaButtonLabel = useMemo(() => {
     const count = deals.length;
@@ -726,7 +769,7 @@ export default function HomePage({
   }
 
   const categoryButtonBase =
-    'inline-flex items-center gap-1.5 min-h-11 shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-colors tabular-nums';
+    'inline-flex items-center gap-1.5 min-h-11 shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-bold transition-colors tabular-nums';
   const categoryIdle =
     'border border-line bg-surface-raised text-stone-300 hover:border-line-hover hover:text-ink';
   const categoryActive =
@@ -876,68 +919,66 @@ export default function HomePage({
         </section>
       )}
 
-      {/* 1. Editorial masthead and primary search */}
+      {/* 1. Animated editorial masthead and primary search */}
       <section
         aria-labelledby="home-masthead-title"
-        className="animate-fade-up"
+        className="animated-masthead animate-fade-up relative overflow-hidden rounded-[2rem] border border-line px-5 py-7 shadow-card sm:px-8 sm:py-10"
       >
-        <div className="max-w-3xl">
-          <p className="flex items-center gap-2.5 text-xs font-semibold tracking-[0.14em] text-brand">
+        <HeroParticles />
+        <div className="animated-masthead__content max-w-3xl">
+          <p className="flex items-center gap-2.5 text-sm font-black tracking-[0.14em] text-brand">
             <span className="h-px w-6 shrink-0 bg-brand" aria-hidden="true" />
             {lang === 'ar' ? 'فهرس العروض' : 'The offers index'}
           </p>
           <h1
             id="home-masthead-title"
-            className="mt-3 font-heading text-[2.125rem] font-bold leading-[1.25] tracking-tight text-ink sm:text-[2.75rem] sm:leading-[1.2] lg:text-[3.25rem]"
+            aria-label={mastheadTitle}
+            className="mt-3 font-heading text-[2.35rem] font-black leading-[1.28] tracking-tight text-ink sm:text-[3rem] sm:leading-[1.22] lg:text-[3.65rem]"
           >
-            {pick({
-              ar:
-                overview.title ??
-                'أرصدة وأدوات ذكاء اصطناعي مع روابط مصادرها',
-              en:
-                config?.overview?.en?.title ??
-                'AI Tool Deals, Credits & Benefits with Source Links',
-            })}
+            <AnimatedWords text={mastheadTitle} />
           </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-ink-secondary sm:mt-4 sm:text-base">
-            {pick({
-              ar:
-                overview.subtitle ??
-                'دليل يربطك بروابط المصادر لمنافع وحزم أدوات الذكاء الاصطناعي مع عرض شروط الأهلية والأدلة.',
-              en:
-                config?.overview?.en?.subtitle ??
-                'A documented directory linking you to source pages for AI benefits, with eligibility terms and evidence.',
-            })}
+          <p className="mt-4 max-w-2xl text-base font-semibold leading-8 text-ink-secondary sm:text-lg sm:leading-9">
+            {mastheadSubtitle}
+          </p>
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-bold text-ink-secondary sm:text-lg">
+            <span>{lang === 'ar' ? 'اكتشف:' : 'Explore:'}</span>
+            <span className="font-heading font-black text-brand">
+              <RotatingWord words={rotatingWords} />
+            </span>
+            <span className="sr-only">{rotatingWords.join(lang === 'ar' ? '، ' : ', ')}</span>
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-muted sm:mt-5 sm:text-sm">
-            <span className="inline-flex items-center gap-2 font-medium tabular-nums text-ink">
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
-                aria-hidden="true"
-              />
-              {activeCountLabel}
-            </span>
-            {daysSinceLastReview !== null && (
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <span
-                  className="h-1 w-1 rounded-full bg-stone-600"
-                  aria-hidden="true"
-                />
-                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {lang === 'ar'
-                  ? daysSinceLastReview === 0
-                    ? 'آخر تدقيق وتحديث اليوم'
-                    : `آخر تدقيق قبل ${daysSinceLastReview} يومًا`
-                  : daysSinceLastReview === 0
-                    ? 'Last reviewed today'
-                    : `Last reviewed ${daysSinceLastReview}d ago`}
-              </span>
-            )}
-          </div>
+          <dl className="mt-6 grid max-w-2xl grid-cols-3 gap-3 sm:gap-4">
+            {mastheadStats.map((stat) => (
+              <div
+                key={stat.label}
+                className="flex min-w-0 flex-col rounded-2xl border border-line bg-white/75 px-3 py-3 shadow-sm backdrop-blur-sm sm:px-4"
+              >
+                <dt className="order-2 mt-2 text-xs font-bold leading-5 text-ink-secondary sm:text-sm">
+                  {stat.label}
+                </dt>
+                <dd className="order-1 font-heading text-2xl font-black leading-none text-brand sm:text-4xl">
+                  <AnimatedCounter value={stat.value} lang={lang} label={stat.label} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          {daysSinceLastReview !== null && (
+            <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted tabular-nums">
+              <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {lang === 'ar'
+                ? daysSinceLastReview === 0
+                  ? 'آخر تدقيق وتحديث اليوم'
+                  : `آخر تدقيق قبل ${daysSinceLastReview} يومًا`
+                : daysSinceLastReview === 0
+                  ? 'Last reviewed today'
+                  : `Last reviewed ${daysSinceLastReview}d ago`}
+            </p>
+          )}
         </div>
 
-        <div className="mt-6 sm:mt-8">
+        <div className="animated-masthead__content mt-7 sm:mt-9">
           <label htmlFor="deal-search" className="sr-only">
             {lang === 'ar' ? 'بحث في العروض' : 'Search deals'}
           </label>
@@ -962,7 +1003,7 @@ export default function HomePage({
                 placeholder={
                   lang === 'ar' ? 'ابحث في العروض...' : 'Search deals...'
                 }
-                className="min-h-14 w-full rounded-control border border-line-control bg-surface-raised py-3 pe-12 ps-12 text-base text-ink placeholder:text-ink-muted transition-colors focus:border-brand"
+                className="min-h-14 w-full rounded-control border border-line-control bg-surface-raised py-3 pe-12 ps-12 text-base font-semibold text-ink placeholder:font-semibold placeholder:text-ink-muted transition-colors focus:border-brand"
               />
               {qDraft && (
                 <button
@@ -1039,7 +1080,7 @@ export default function HomePage({
           </div>
           <p
             id="deal-search-hint"
-            className="mt-2.5 text-xs leading-5 text-ink-muted sm:mt-3 sm:text-sm sm:leading-6"
+            className="mt-2.5 text-sm font-semibold leading-6 text-ink-secondary sm:mt-3"
           >
             {lang === 'ar'
               ? 'يمكنك البحث بالاسم أو الوصف أو المنفعة أو الفئة.'
@@ -1224,12 +1265,12 @@ export default function HomePage({
       {/* 3. Quick discovery paths reuse the existing filters with a lighter visual weight */}
       <section
         aria-labelledby="home-quick-paths-title"
-        className="mt-5 border-t border-line-subtle pt-4 sm:mt-7 sm:pt-5"
+        className="scroll-reveal mt-5 border-t border-line-subtle pt-4 sm:mt-7 sm:pt-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h2
             id="home-quick-paths-title"
-            className="text-sm font-semibold text-ink"
+            className="font-heading text-xl font-black text-ink"
           >
             {lang === 'ar' ? 'ابدأ بما يناسبك' : 'Find your starting point'}
           </h2>
@@ -1279,7 +1320,7 @@ export default function HomePage({
               >
                 <span className="min-w-0 whitespace-nowrap">{qf.label}</span>
                 <span
-                  className={`shrink-0 text-xs font-normal tabular-nums ${
+                  className={`shrink-0 text-sm font-black tabular-nums ${
                     qf.isActive ? 'text-brand' : 'text-ink-muted'
                   }`}
                 >
@@ -1338,8 +1379,12 @@ export default function HomePage({
         )}
       </section>
 
+      <div className="scroll-reveal mt-6">
+        <CategoryMarquee items={categories} lang={lang} />
+      </div>
+
       {/* الفئات والشرائح والترتيب: خارج الشريط اللاصق حتى لا تغطي النتائج على الجوال */}
-      <div className="mt-4">
+      <div className="scroll-reveal mt-4">
         <p
           role="status"
           aria-live="polite"
@@ -1409,7 +1454,7 @@ export default function HomePage({
                   aria-hidden="true"
                 />
                 <span>{lang === 'ar' ? 'المحفوظة' : 'Saved'}</span>
-                <span className="text-sm font-normal">
+                <span className="text-sm font-black tabular-nums">
                   (
                   {validSavedCount.toLocaleString(
                     lang === 'ar' ? 'ar-EG' : 'en-US',
@@ -1443,7 +1488,7 @@ export default function HomePage({
                 <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
               )}
               {lang === 'ar' ? 'كل الفئات' : 'All categories'}{' '}
-              <span className="text-sm font-normal">
+              <span className="text-sm font-black tabular-nums">
                 ({deals.length.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')})
               </span>
             </button>
@@ -1479,7 +1524,7 @@ export default function HomePage({
                   <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
                 )}
                 <bdi>{opt.label}</bdi>{' '}
-                <span className="text-sm font-normal">
+                <span className="text-sm font-black tabular-nums">
                   ({opt.count.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')})
                 </span>
               </button>
@@ -1551,11 +1596,11 @@ export default function HomePage({
 
       {/* 3. Newest additions (hidden when any filter or explicit sort is active) */}
       {newestDeals.length > 0 && (
-        <section className="mt-section">
+        <section className="scroll-reveal mt-section">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
-              <h2 className="text-sm font-bold text-stone-100">
+              <h2 className="font-heading text-xl font-black text-stone-100">
                 {lang === 'ar' ? 'أحدث العروض المضافة' : 'Newest additions'}
               </h2>
             </div>
@@ -1843,17 +1888,17 @@ export default function HomePage({
 
       {/* 5. Distinction & Methodology Section */}
       {config && overview.distinction_title && (
-        <section className="mt-14 rounded-2xl border border-line bg-surface-raised shadow-card p-6 sm:p-8">
-          <h2 className="font-heading text-xl font-bold text-ink">
+        <section className="scroll-reveal mt-14 rounded-2xl border border-line bg-surface-raised shadow-card p-6 sm:p-8">
+          <h2 className="font-heading text-2xl font-black text-ink">
             {pick({
               ar: overview.distinction_title ?? '',
               en: config.overview.en.distinction_title ?? '',
             })}
           </h2>
-          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-stone-300">
+          <p className="mt-3 max-w-3xl text-base font-semibold leading-8 text-stone-300">
             {overview.distinction ?? ''}
           </p>
-          <div className="mt-4 grid gap-3 text-sm text-stone-400 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 text-sm font-semibold text-stone-400 sm:grid-cols-2">
             <p>
               {lang === 'ar' ? 'آخر مراجعة للمصادر' : 'Last reviewed'}:{' '}
               <bdi>{reviewDateLabel(config.last_reviewed, lang)}</bdi>
