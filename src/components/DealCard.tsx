@@ -41,6 +41,15 @@ function trimmedText(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+const RTL_STRONG = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u;
+
+// Resolve the base direction from the first strong letter so line clamping
+// puts the ellipsis at the visual end of the text, not at the card's edge.
+function textDirection(value: string): 'ltr' | 'rtl' {
+  const strong = value.match(/\p{L}/u)?.[0];
+  return strong && RTL_STRONG.test(strong) ? 'rtl' : 'ltr';
+}
+
 function DealCard({
   deal,
   referenceNow,
@@ -65,7 +74,10 @@ function DealCard({
   const editorialSummary = [
     trimmedText(deal.headline_value),
     trimmedText(isAr ? deal.description_ar : deal.description_en),
-  ].find((candidate) => candidate !== '' && candidate !== keyword);
+  ].find(
+    (candidate) =>
+      candidate !== '' && candidate !== unknown && candidate !== keyword,
+  );
   const summaryText = editorialSummary ?? '';
 
   const cardRequirement = requirementState(deal.eligibility?.card_required);
@@ -151,7 +163,10 @@ function DealCard({
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <DealIcon deal={deal} size="sm" />
           <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 text-base font-bold leading-snug text-ink">
+            <h3
+              dir={textDirection(displayName)}
+              className="line-clamp-2 text-base font-bold leading-snug text-ink"
+            >
               <bdi>{displayName}</bdi>
             </h3>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -196,7 +211,10 @@ function DealCard({
           </bdi>
         </p>
         {summaryText && (
-          <p className="mt-1.5 line-clamp-2 text-xs sm:text-sm leading-relaxed text-ink-secondary">
+          <p
+            dir={textDirection(summaryText)}
+            className="mt-1.5 line-clamp-2 text-xs sm:text-sm leading-relaxed text-ink-secondary"
+          >
             <bdi>
               <IsolatedText text={summaryText} />
             </bdi>
