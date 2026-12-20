@@ -211,6 +211,7 @@ export function Navbar({ route, navigate, savedCount }: NavbarProps) {
   };
 
   return (
+    <>
     <header className="sticky top-0 z-40 border-b border-line bg-surface/90 backdrop-blur-md">
       <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 sm:px-6">
         <div className="flex min-w-0 items-center gap-1.5">
@@ -290,11 +291,14 @@ export function Navbar({ route, navigate, savedCount }: NavbarProps) {
         </div>
       </div>
 
-      {/* القائمة الجانبية */}
+    </header>
+
+      {/* القائمة الجانبية: خارج <header> عمدًا — backdrop-blur في الترويسة يجعلها
+          مرجع احتواء للعناصر fixed فينحصر الدرج بارتفاع الترويسة وتُقصّ روابطه. */}
       {menuOpen && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]"
             onClick={() => setMenuOpen(false)}
             aria-hidden="true"
           />
@@ -304,7 +308,7 @@ export function Navbar({ route, navigate, savedCount }: NavbarProps) {
             role="dialog"
             aria-modal="true"
             aria-label={t.mainNav}
-            className="fixed inset-y-0 start-0 z-50 flex w-[min(21rem,88vw)] flex-col border-e border-line bg-surface shadow-card-hover"
+            className="fixed inset-y-0 start-0 z-[60] flex w-[min(21rem,88vw)] flex-col border-e border-line bg-surface shadow-card-hover"
           >
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
               <p className="min-w-0 truncate text-sm font-semibold text-stone-200">
@@ -363,7 +367,7 @@ export function Navbar({ route, navigate, savedCount }: NavbarProps) {
           </div>
         </>
       )}
-    </header>
+    </>
   );
 }
 
