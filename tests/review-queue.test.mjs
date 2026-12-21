@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   buildReviewQueue,
@@ -148,8 +150,80 @@ test('text date windows without ends_at enter review queue, without changing off
   assert.equal(report.date_window_missing_ends_at.some((item) => item.status === 'expired'), false);
 });
 
-test('user reports are explicitly omitted when there is no safe live read surface', () => {
+test('user reports are explicitly omitted when the public key has no safe read surface', () => {
   const report = buildReviewQueue([], { now: '2026-10-24' });
   assert.equal(report.user_reports.included, false);
-  assert.match(report.user_reports.reason, /no deal_reports table/i);
+  assert.match(report.user_reports.reason, /permission denied/i);
+  assert.match(report.user_reports.reason, /42501/);
+  assert.doesNotMatch(report.user_reports.reason, /no deal_reports table/i);
+});
+
+test('unsafe redirects are rejected before following them', async () => {
+  let requests = 0;
+  const result = await checkSourceUrl('https://offers.example.com/terms', {
+    lookupImpl: publicLookup,
+    requestImpl: async () => {
+      requests += 1;
+      return { status: 302, location: 'https://127.0.0.1/admin' };
+    },
+  });
+  assert.deepEqual(result, { ok: false, reason: 'unsafe_redirect' });
+  assert.equal(requests, 1);
+});
+
+test('request timeout is reported as timeout, not as an expired offer', async () => {
+  const result = await checkSourceUrl('https://offers.example.com/terms', {
+    lookupImpl: publicLookup,
+    requestImpl: async () => {
+      const error = new Error('aborted');
+      error.name = 'AbortError';
+      throw error;
+    },
+  });
+  assert.deepEqual(result, { ok: false, reason: 'timeout' });
+  const report = buildReviewQueue([{ slug: 'slow-source', review: { reviewed_on: '2026-10-24' } }], {
+    now: '2026-10-24',
+    sourceChecks: [{ slug: 'slow-source', source_url: 'https://offers.example.com/terms', result }],
+  });
+  assert.equal(report.source_fetch_failures[0].reason, 'timeout');
+  assert.equal(report.source_fetch_failures[0].status, 'could not fetch / review needed');
+  assert.equal(report.writes_performed, false);
+});
+
+test('deadline conflicts are flagged for review without changing offer status', () => {
+  const deals = [
+    { slug: 'invalid', status: 'active', ends_at: 'not-a-date', review: { reviewed_on: '2026-10-24' } },
+    { slug: 'active-past', status: 'active', ends_at: '2026-10-20', review: { reviewed_on: '2026-10-24' } },
+    { slug: 'expired-future', status: 'expired', ends_at: '2026-12-31', review: { reviewed_on: '2026-10-24' } },
+    { slug: 'consistent', status: 'active', ends_at: '2026-12-31', review: { reviewed_on: '2026-10-24' } },
+  ];
+  const original = structuredClone(deals);
+  const report = buildReviewQueue(deals, { now: '2026-10-24' });
+  assert.deepEqual(
+    report.deadline_conflicts.map(({ slug, reason, recorded_status, status }) => ({
+      slug,
+      reason,
+      recorded_status,
+      status,
+    })),
+    [
+      { slug: 'invalid', reason: 'invalid_ends_at', recorded_status: 'active', status: 'review needed' },
+      { slug: 'active-past', reason: 'ends_at_elapsed_but_status_not_expired', recorded_status: 'active', status: 'review needed' },
+      { slug: 'expired-future', reason: 'expired_status_with_future_ends_at', recorded_status: 'expired', status: 'review needed' },
+    ]
+  );
+  assert.deepEqual(deals, original);
+  assert.equal(report.writes_performed, false);
+});
+
+test('scheduled review report is read-only and never uses write credentials', () => {
+  const workflow = readFileSync(join(process.cwd(), '.github/workflows/review-queue.yml'), 'utf8');
+  assert.match(workflow, /schedule:/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /permissions:\s*\n\s+contents: read/);
+  assert.match(workflow, /npm --silent run review:queue > review-queue-report\.json/);
+  assert.match(workflow, /GITHUB_STEP_SUMMARY/);
+  assert.doesNotMatch(workflow, /service_role|SERVICE_ROLE|sb_secret_/i);
+  assert.doesNotMatch(workflow, /\b(?:supabase\s+db|psql|curl\s+-X\s*(?:POST|PATCH|DELETE|PUT))\b/i);
+  assert.doesNotMatch(workflow, /contents:\s*write|pages:\s*write|id-token:\s*write/i);
 });

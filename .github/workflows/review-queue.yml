@@ -1,0 +1,62 @@
+name: Review Queue Report
+
+# Read-only operational reminder. It reads the public deals projection and
+# checks official-source URLs, then publishes a step summary. It never writes
+# to Supabase, never edits offers, and never changes offer status.
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-queue-report
+  cancel-in-progress: false
+
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Generate read-only review queue report
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Missing public Supabase read configuration for the review queue."
+            exit 1
+          fi
+          npm --silent run review:queue > review-queue-report.json
+      - name: Publish review summary without offer changes
+        run: |
+          node - <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('review-queue-report.json', 'utf8'));
+          const lines = [
+            '## Review queue report (read-only)',
+            '',
+            `- As of: ${report.as_of}`,
+            `- Checked deals: ${report.checked_deals}`,
+            `- Source entries checked: ${report.source_entries_checked}`,
+            `- Source entries fetched: ${report.source_entries_fetched}`,
+            `- Stale or missing review dates: ${report.stale_reviews.length}`,
+            `- Source fetch failures: ${report.source_fetch_failures.length}`,
+            `- Date-window findings: ${report.date_window_missing_ends_at.length}`,
+            `- Deadline conflicts: ${report.deadline_conflicts.length}`,
+            `- Writes performed: ${report.writes_performed}`,
+            '',
+            'A finding is a human review signal only. No offer status or database row was changed.',
+            '',
+            'User reports are not included because the public key has no read access to `deal_reports`.',
+          ];
+          console.log(lines.join('\n'));
+          NODE
