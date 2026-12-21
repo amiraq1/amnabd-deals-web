@@ -271,6 +271,7 @@
 | `50820766680` | PR #134 updated head | `f58dc23` | success | validate-migrations, verify, build success؛ deploy skipped |
 | `50822754524` | PR #137 review revision | `de3c8ca` | success | validate-migrations, verify, build success؛ deploy skipped |
 | `50839945991` | PR #137 final revision | `1ff186e` | success | validate-migrations, verify, build success؛ deploy skipped (4 jobs: 3 success, deploy skipped) |
+| `50846588182` | PR #137 current verified head | `33801b7` | success | validate-migrations, verify, build success؛ deploy skipped (4 jobs: 3 success, deploy skipped) |
 
 - تشغيل PR #134 القديم `50810012124` على `d2084e0` أُلغي تلقائياً عند تحديث الفرع (سياسة `cancel-in-progress` للـ PRs)، ثم نجح التشغيل الجديد `50810244619` على `bd02b14`.
 - روابط التشغيلات متاحة في `docs/ci-release-verification.md` ضمن PR #136، ويمكن الوصول إليها بصيغة:
@@ -305,6 +306,7 @@
   - `GET /repos/amiraq1/amnabd-deals-web/rules/main` returned `rules: []` (no active repository rulesets).
 - `protected = true` alone does not prove any specific rule. The current readable settings show a review requirement and push restrictions, but **required status checks are absent**; enabling `verify`, `validate-migrations`, and `build` requires owner action.
 - **Classification:** `VERIFIED` for the listed settings and `PARTIAL / OWNER ACTION REQUIRED` for the required-checks gap. This is not a `BLOCKED` check: the endpoint is readable with the integration.
+- **Reproducibility limit:** a later independent re-read of the detailed endpoint returned `403`. The successful read above is recorded in commit `33801b7` and was not reproduced in that later session.
 
 ---
 
@@ -318,13 +320,14 @@
 | #134 | PR-D: Deal freshness indicators | `agent/deal-freshness-indicators` | `f58dc23` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/134 |
 | #135 | PR-E: Privacy/Data Flow + CSP tightening | `agent/privacy-data-flow` | `c585a5c` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/135 |
 | #136 | PR-F: CI/CD corrections + release evidence | `agent/ci-release-hardening` | `911a163` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/136 |
-| #137 | Final closure report (this file) | `agent/final-closure-report` | `1ff186e` (before this revision) | Open — checks success, `mergeable=true`, `mergeable_state=blocked` | https://github.com/amiraq1/amnabd-deals-web/pull/137 |
+| #137 | Final closure report (this file) | `agent/final-closure-report` | `33801b7` (verified head at review) | Open — checks success, `mergeable=true`, `mergeable_state=blocked` | https://github.com/amiraq1/amnabd-deals-web/pull/137 |
 
 - جميع الفروع أعلاه تحتوي `main` عند `73f39a5` كسلف بعد تصحيح مرجع `origin/main` المحلي القديم؛ لا فرع يعيد تقديم تغييرات قديمة.
 - **PR #130** (`agent/cloudflare-web-analytics`) مدمج مسبقاً في `73f39a5` وليس من إنشاء هذا البرنامج.
 - GitHub API (2026-12-21، عبر تكامل GitHub): جميع الـ PRs #131–#137 مفتوحة وغير مدموجة (`state=open`, `merged=false`)، وتعرض `mergeable=true` و`mergeable_state=blocked`. عدم وجود تعارضات دمج لا يعني استيفاء شروط الدمج والمراجعة، والدمج يبقى قرار المالك.
 - لا توجد مراجعات بشرية ولا تعليقات مانعة على #131–#137. التعليق الوحيد على كل PR هو رسالة آلية من `devloai[bot]` بأن مراجع الكود متوقف لانتهاء رصيد المؤسسة؛ لا تُعد موافقة ولا ملاحظة مانعة.
-- آخر CI run لكل رأس: #131 `50820593977`، #132 `50811700456`، #133 `50810353172`، #134 `50820766680`، #135 `50810824742`، #136 `50811330884`، #137 `50839945991` — كلها success مع `deploy skipped`.
+- آخر CI run لكل رأس: #131 `50820593977`، #132 `50811700456`، #133 `50810353172`، #134 `50820766680`، #135 `50810824742`، #136 `50811330884`، #137 `50846588182` — كلها success مع `deploy skipped`.
+- رأس #137 `33801b7` هو الرأس الذي تحقق منه في مراجعة المالك. أي commit وثائقي لاحق على نفس الفرع يغيّر الرأس؛ راجع أحدث CI run للرأس الجديد.
 - لم يدمج الوكيل أي PR ولم ينشر أي إصدار. `main` بقي على `73f39a5e05ad3c63f2456ec65957058edf6f970f`.
 
 ---
