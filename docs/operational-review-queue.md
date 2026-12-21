@@ -47,10 +47,11 @@ Run on 2026-12-21 with `--as-of 2026-12-21` against the public projection:
 | Metric | Result |
 | --- | --- |
 | Checked deals | 368 |
-| Source entries checked / fetched | 565 / 510 |
+| Source entries checked / fetched | 565 / 509 |
 | Stale or missing review dates | 298 (137 missing/invalid, 161 older than 30 days) |
-| Source fetch failures | 55 |
+| Source fetch failures | 56 |
 | Date-window findings | 9 |
+| Deadline conflicts | 5 (`ends_at` elapsed while recorded status is not `expired`) |
 | Writes performed | 0 |
 
 These counts are a point-in-time snapshot, not a claim that every item has been
