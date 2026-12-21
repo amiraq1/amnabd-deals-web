@@ -41,9 +41,13 @@ export function getReviewFreshness(
   const today = referenceDay(now);
   const todayMs = parseCalendarDate(today) as number;
 
-  // Prefer verified_on when it is a real date; older rows record reviewed_on.
-  const dateCandidate =
-    validDateOnly(review?.verified_on) ?? validDateOnly(review?.reviewed_on);
+  // Older rows have no verified_on and record reviewed_on instead. If
+  // verified_on is present but malformed, do not fall back to reviewed_on:
+  // the record stays under review instead of appearing freshly verified.
+  const hasVerifiedOn = review?.verified_on !== null && review?.verified_on !== undefined;
+  const dateCandidate = hasVerifiedOn
+    ? validDateOnly(review?.verified_on)
+    : validDateOnly(review?.reviewed_on);
   const dayMs = dateCandidate === null ? null : parseCalendarDate(dateCandidate);
   const unknownConditions = Array.isArray(unknownFields) && unknownFields.length > 0;
 

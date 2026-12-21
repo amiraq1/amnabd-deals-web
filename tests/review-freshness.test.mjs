@@ -60,6 +60,30 @@ test('missing, invalid, or future review dates stay under review without invente
   }
 });
 
+test('older rows with no verified_on can still use a recent reviewed_on', () => {
+  for (const verified_on of [null, undefined]) {
+    const result = getReviewFreshness(
+      { verdict: 'verified', reviewed_on: '2026-12-10', verified_on },
+      { now }
+    );
+    assert.equal(result.state, 'recently_verified');
+    assert.equal(result.reviewDate, '2026-12-10');
+  }
+});
+
+test('malformed verified_on is not bypassed by a recent reviewed_on', () => {
+  for (const verified_on of ['2026-02-30', 'not-a-date', '']) {
+    const result = getReviewFreshness(
+      { verdict: 'verified', reviewed_on: '2026-12-20', verified_on },
+      { now }
+    );
+    assert.equal(result.state, 'under_review');
+    assert.equal(result.verified, true);
+    assert.equal(result.reviewDate, null);
+    assert.equal(result.daysSinceReview, null);
+  }
+});
+
 test('unknown conditions are surfaced without turning them into verified claims', () => {
   const result = getReviewFreshness(
     { verdict: 'verified', reviewed_on: '2026-12-10' },
