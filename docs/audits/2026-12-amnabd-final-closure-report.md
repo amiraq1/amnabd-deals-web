@@ -287,7 +287,7 @@
 - PR-A: `tests/anthropic-offer-closure.test.mjs` — 4/4 PASS ضمن `npm test` كامل (711/711 PASS).
 - PR-B: `node --test tests/review-queue.test.mjs` — 12/12 PASS (قبل إضافة تحديث التوثيق فقط؛ CI الأخير success).
 - PR-C: `node --test tests/reports-triage.test.mjs tests/report-a11y.test.mjs` — 9/9 PASS؛ `node --check scripts/reports-triage.mjs` PASS؛ `npm run typecheck` PASS.
-- PR-D: `npm run typecheck` PASS؛ `npm run lint` PASS؛ `tests/review-freshness.test.mjs` — 8/8 PASS؛ فحص بصري محلي على بناء production-fixture عند 320px بالعربية RTL والإنجليزية LTR: لا تجاوز أفقي في الجذر (`scrollWidth=clientWidth`)، والشارتان ظاهرتان ومقروءتان (لقطات محلية في `out/pr-134-320-rtl.png` و`out/pr-134-320-ltr.png`).
+- PR-D: `npm run typecheck` PASS؛ `npm run lint` PASS؛ `tests/review-freshness.test.mjs` — 8/8 PASS؛ فحص بصري محلي على بناء production-fixture عند 320px بالعربية RTL والإنجليزية LTR: لا تجاوز أفقي في الجذر (`scrollWidth=clientWidth`)، والشارتان ظاهرتان ومقروءتان (لقطات محلية في `out/pr-134-320-rtl.png` و`out/pr-134-320-ltr.png`، ومرفقة في artifact: `/#artifact=01a29950-0bc3-723c-a92f-4aa539a4318a`).
 - PR-E: `npm run typecheck` PASS؛ `npm run lint` PASS؛ `tests/privacy-data-flow.test.mjs` + `tests/privacy-policy.test.mjs` + `tests/offer-presentation.test.mjs` — 16/16 PASS.
 - PR-F: `tests/ci-workflow.test.mjs` — 5/5 PASS؛ `git diff --check` PASS. لم يتوفر `PyYAML` لتحليل YAML محلياً، لكن GitHub Actions نفّذ الـ workflow بنجاح.
 
@@ -311,6 +311,7 @@
 
 - جميع الفروع أعلاه تحتوي `main` عند `73f39a5` كسلف بعد تصحيح مرجع `origin/main` المحلي القديم؛ لا فرع يعيد تقديم تغييرات قديمة.
 - **PR #130** (`agent/cloudflare-web-analytics`) مدمج مسبقاً في `73f39a5` وليس من إنشاء هذا البرنامج.
+- GitHub API (2026-12-21): جميع الـ PRs المفتوحة تعرض `mergeable=true` و`mergeable_state=blocked`. عدم وجود تعارضات دمج لا يعني استيفاء شروط الدمج والمراجعة، والدمج يبقى قرار المالك.
 - لم يدمج الوكيل أي PR ولم ينشر أي إصدار.
 
 ---
