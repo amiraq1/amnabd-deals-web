@@ -5,6 +5,7 @@
 - **Production:** `https://amnabd.com/`
 - **Baseline `main` commit:** `73f39a5e05ad3c63f2456ec65957058edf6f970f` (merge of PR #130, `2026-12-21T12:38:42Z`)
 - **Report PR:** #137 (`agent/final-closure-report`)
+- **Revision (2026-12-21, after independent review):** PR #131 and PR #134 were updated to address the two merge-blocking review findings. PR #132's description now records 56 source failures from the latest run and notes that 55 came from the earlier run. This revision adds the latest CI runs and documents the 368-versus-354 offer-count difference.
 - **Execution mode:** Read-only production/DNS checks, independent branches and PRs, local/CI tests. No production database writes, no SQL/DDL/migrations applied to production, no RLS/schema changes, no DNS/CAA/DS/Cloudflare/registrar changes, no merge or deployment, and `AGENTS.md` was not modified.
 - **Secret handling:** Only the public Supabase URL and publishable key already embedded in the production JavaScript bundle were used for read-only REST checks. No service-role key, private key, or secret was printed or committed.
 - **Limitation:** This is an engineering and operations closure report, not a legal compliance opinion.
@@ -17,10 +18,10 @@
 
 **ما أُغلق أو أُصلح في الفروع (وليس بعد في الإنتاج):**
 
-- **PR-A (#131):** تصحيح ادعاء Anthropic المتعارض مع المصدر الرسمي، وإعداد تحديث SQL للمالك لسجلّين، مع اختبارات ومراجعة ادعاءات موثقة. الإنتاج ما زال يحمل البيانات القديمة حتى يطبّق المالك التحديث ويدمج وينشر.
+- **PR-A (#131):** تصحيح ادعاء Anthropic المتعارض مع المصدر الرسمي، وإعداد تحديث SQL للمالك لسجلّين، مع اختبارات ومراجعة ادعاءات موثقة. التحديث يسجل جميع الحقول غير المعلومة في `review.unknown_fields`، ويمثل البلدان كغير معلومة بدلاً من حصر العراق، ويعمل داخل معاملة ترفض إلا إذا حدّث سجلين بالضبط. الإنتاج ما زال يحمل البيانات القديمة حتى يطبّق المالك التحديث ويدمج وينشر.
 - **PR-B (#132):** تقوية طابور المراجعة بإضافة `deadline_conflicts` وتشغيل أسبوعي دوري للقراءة فقط، دون أي كتابة أو تغيير تلقائي لحالة العروض.
 - **PR-C (#133):** مسار triage محلي للبلاغات من تصدير بصلاحية المالك، لا يطبع الملاحظات ولا يتصل بالشبكة، مع Runbook واضح، وتصحيح رسالة تكرار البلاغ.
-- **PR-D (#134):** إشارات حداثة المراجعة مبنية على الأدلة المسجلة فقط، مع منع تحويل التاريخ المفقود أو غير الصالح أو الحالة السلبية إلى شارة تحقق.
+- **PR-D (#134):** إشارات حداثة المراجعة مبنية على الأدلة المسجلة فقط، مع منع تحويل التاريخ المفقود أو غير الصالح أو الحالة السلبية إلى شارة تحقق. أُصلح عدم الرجوع إلى `reviewed_on` عندما يكون `verified_on` موجوداً لكنه تالف. الفحص البصري المحلي عند 320px بالعربية RTL والإنجليزية LTR نجح بلا تجاوز أفقي.
 - **PR-E (#135):** تشديد CSP بإزالة مصدري صور خارجيين غير مستخدمين، وإضافة إفصاح عن ذاكرة عامل الخدمة، وخريطة تدفق بيانات مع مراجع رسمية.
 - **PR-F (#136):** إضافة فحص whitespace إلى CI واختبارات حارسة لشروط النشر والعزل، وتوثيق بوابات الإصدار.
 - **PR #137 (هذا التقرير):** تقرير الإغلاق النهائي بالأدلة.
@@ -35,6 +36,8 @@
 - حماية الفرع `main` تحتاج صلاحية admin للتحقق منها (طلب API العام أعاد `401`).
 - المراجعة القانونية واعتماد مدة الاحتفاظ بالبلاغات من المالك.
 
+**فرق عدد العروض:** سجّل الطابور **368** سجلاً من القراءة العامة، بينما ذكرت مراجعة مستقلة أن نتيجة البحث في الموقع تعرض **354** عرضاً. القراءة العامة الحالية أعادت 368 سجلاً، و`validateDeals` قبلت 368 (0 مرفوض)؛ لذلك لا يفسر رفض التحقق الفرق، ويُوثق كما هو دون افتراض تطابق العددين (القسم F).
+
 **الحكم النهائي في القسم M:** `PARTIALLY CLOSED — VERIFIED ITEMS COMPLETE, BLOCKERS REMAIN`.
 
 ---
@@ -43,18 +46,19 @@
 
 | Finding | Previous state | Current verified state | Evidence | Remaining action |
 | --- | --- | --- | --- | --- |
-| P0 Anthropic API starter-credit accuracy | ادعاء رصيد مجاني للحسابات الجديدة منشور | **PARTIAL / FIXED IN PR-A، NOT DEPLOYED** — المصدر الرسمي يناقض الادعاء؛ التصحيح جاهز في PR #131؛ الإنتاج ما زال على البيانات القديمة | `docs/source-reviews/2026-12-21-anthropic-api-offer-accuracy.md` و`supabase/updates/2026-12-21-correct-anthropic-starter-credit.sql` في PR #131؛ قراءة REST للإنتاج أظهرت حالة المراجعة القديمة | المالك يطبّق SQL عبر مسار معتمد، يدمج #131، ينشر، ثم يتحقق من الصفحتين |
+| P0 Anthropic API starter-credit accuracy | ادعاء رصيد مجاني للحسابات الجديدة منشور | **PARTIAL / FIXED IN PR-A، NOT DEPLOYED** — المصدر الرسمي يناقض الادعاء؛ التصحيح جاهز في PR #131 مع `unknown_fields` كاملة، و`eligibility.countries` غير معلومة، وحارس معاملة يرفض إلا تحديث سجلين بالضبط؛ الإنتاج ما زال على البيانات القديمة | `docs/source-reviews/2026-12-21-anthropic-api-offer-accuracy.md` و`supabase/updates/2026-12-21-correct-anthropic-starter-credit.sql` في PR #131؛ run `50820593977` success؛ قراءة REST للإنتاج أظهرت حالة المراجعة القديمة | المالك يراجع SQL المحدث ويطبقه عبر مسار معتمد (سيفشل بأمان إن لم يجد سجلين)، يدمج #131، ينشر، ثم يتحقق من الصفحتين |
 | P1 Review queue tooling | أداة قراءة فقط بدون تصنيف تعارضات مواعيد ولا تشغيل دوري | **FIXED IN PR-B** — الأداة تسجل `deadline_conflicts`، والـ workflow أسبوعي/يدوي للقراءة فقط، ولا كتابة إلى Supabase | PR #132؛ تشغيل حي `--as-of 2026-12-21`: 368 عرض، 0 كتابة | دمج #132 وتعيين مسؤول للمراجعة البشرية |
 | P1 Review queue backlog | مراجعات قديمة وفشل مصادر | **PARTIAL** — 298 مراجعة stale (137 مفقود/غير صالح + 161 أقدم من 30 يوماً)، 56 فشل جلب، 9 نافذة تاريخ، 5 تعارضات موعد | تشغيل الأداة الحي 2026-12-21 وحفظ الناتج في `/tmp/amnabd-review-queue-final.json` | مراجعة بشرية للعناصر؛ لا تغيير تلقائي |
+| Offer count 368 vs 354 | الطابور سجّل 368 بينما عرض الموقع 354 | **DOCUMENTED / DIFFERENCE NOT REPRODUCED** — REST العام يعيد 368 سجلاً و`validateDeals` تقبل 368 (0 مرفوض، 1303 حقول مُطبَّعة)؛ الفرق ليس من رفض التحقق في العميل | قراءة REST عامة 2026-12-21؛ اختبار `validateDeals` محلياً على 368 سجلاً | المالك يحدد حالة البحث/الفلتر إن لزم؛ لا يُفترض تطابق العددين |
 | P1 User reports submission | إرسال البلاغات عبر `POST /rest/v1/deal_reports` | **VERIFIED IN CODE + TESTS** — سبب، slug، ملاحظة ≤280، honeypot، cooldown 24 ساعة، مهلة 8 ثوانٍ، فشل HTTP لا يُسجل نجاحاً، مسودة sessionStorage، رسائل ثنائية اللغة | `src/lib/dealReports.ts`، `src/components/ReportDealBox.tsx`، PR #133؛ اختبارات report-a11y/triage | دمج #133؛ التحقق من بلاغ حقيقي عبر مسار آمن دون كتابة اختبارية |
 | P1 User reports production schema / RLS / trigger | تقرير سابق بانحراف إنتاجي | **PARTIAL / BLOCKED** — قراءة anon تعيد `401` و`42501 permission denied for table deal_reports`؛ الجدول موجود ككائن يرفض SELECT العام، لكن الأعمدة والقيود والسياسات والـ trigger الفعلية غير متحققة | قراءة REST عامة 2026-12-21؛ `docs/audits/2026-12-supabase-migration-drift-report.md` | المالك ينفذ استعلامات القراءة فقط في Runbook ويرسل النتائج |
 | P1 Reports reviewer workflow | لا مسار محلي آمن للـ triage | **PARTIAL / DESIGNED IN PR-C** — أداة محلية للبيانات الوصفية فقط، لا تطبع `note`، لا شبكة، ولا تمنح anon قراءة | PR #133؛ `scripts/reports-triage.mjs`، `docs/reports-operations-runbook.md`، اختبارات 9/9 | دمج #133؛ تعيين مراجع؛ تنفيذ التصدير بصلاحية المالك |
 | P1 Reports retention | غير محددة في الكود أو السياسة | **BLOCKED — OWNER DECISION REQUIRED** — لا مدة احتفاظ ولا آلية حذف/أرشفة تلقائية؛ الاقتراح 90 يوماً غير معتمد وغير مطبق | `docs/reports-operations-runbook.md`؛ `PrivacyPolicyPage.tsx` | المالك يعتمد المدة ومسار الحذف/الأرشفة؛ تنفيذ منفصل بموافقة |
-| P1 Deal freshness indicators | توجد تواريخ مراجعة وحقول unknown لكن بلا إشارة حالة مرئية | **IMPLEMENTED IN PR-D، NOT MERGED/VISUALLY CHECKED** — حالات: Recently verified / Verification overdue / Information under review / Some conditions unknown | PR #134؛ اختبارات 6/6؛ `npm run typecheck` و`lint` ناجحان؛ CI success | دمج #134؛ معاينة بصرية 320px وRTL/LTR بعد النشر |
+| P1 Deal freshness indicators | توجد تواريخ مراجعة وحقول unknown لكن بلا إشارة حالة مرئية | **IMPLEMENTED IN PR-D، NOT MERGED؛ VISUAL CHECK PASSED ON FIXTURE** — حالات: Recently verified / Verification overdue / Information under review / Some conditions unknown؛ `verified_on` التالف لا يسقط إلى `reviewed_on` | PR #134؛ اختبارات 8/8؛ `npm run typecheck` و`lint` ناجحان؛ run `50820766680` success؛ فحص بصري 320px RTL/LTR على بناء fixture بلا تجاوز أفقي | دمج #134؛ معاينة بصرية على الإنتاج بعد النشر |
 | P1/P2 Privacy & data flow | CSP يسمح بمصدري صور خارجيين؛ سياسة لا تذكر عامل الخدمة صراحةً | **PARTIAL / FIXED IN PR-E** — CSP أصبح `img-src 'self' data:`؛ أضيف إفصاح عامل الخدمة؛ خريطة تدفق بيانات مع مراجع رسمية | PR #135؛ اختبارات 16/16؛ سياسة الخصوصية AR/EN | دمج #135؛ معالجة الاحتفاظ بالبلاغات؛ مراجعة قانونية |
 | P2 DNSSEC & CAA | CAA مضبوط سابقاً، DNSSEC/DS/DNSViz غير مثبتة | **PARTIAL / BLOCKED** — CAA موجود للـ apex وwww؛ DS وDNSKEY فارغان من 1.1.1.1 و8.8.8.8؛ لا AD؛ شهادة TLS صالحة؛ DNSSEC غير مفعّل | `dig` 2026-12-21؛ OpenSSL؛ DNSViz أعاد صفحة بها أخطاء ولم يُعتمد كإثبات نجاح | المالك يفعّل DNSSEC في Cloudflare ويضيف DS لدى المسجل ثم يتحقق |
 | P2 Cloudflare Analytics | beacon موجود بعد PR #130 | **PARTIAL / BLOCKED ON DASHBOARD** — beacon واحد في HTML الإنتاج، محمّل، وأرسل `POST /cdn-cgi/rum → 204`، بلا cookies؛ ظهور البيانات في اللوحة غير متحقق | فحص إنتاج + متصفح سابق 2026-12-21؛ HTML الإنتاج الحالي يحتوي beacon واحداً؛ PR #130 مدمج | المالك يتحقق من لوحة Cloudflare؛ لا ادعاء وصول بيانات بدون ذلك |
-| P2 CI/CD & release | بوابات موجودة لكن لا فحص whitespace في CI ولا اختبارات حارسة | **PARTIAL / FIXED IN PR-F** — whitespace ضمن `verify`، اختبارات تحرس عزل PR والإنتاج، تشغيلات PR لا تنشر (`deploy skipped`)، تشغيل main ناجح | PR #136؛ run `50811330884` success؛ PR #131–#135 runs success؛ main `50802450704` success | دمج #136؛ التحقق من branch protection بصلاحية admin |
+| P2 CI/CD & release | بوابات موجودة لكن لا فحص whitespace في CI ولا اختبارات حارسة | **PARTIAL / FIXED IN PR-F** — whitespace ضمن `verify`، اختبارات تحرس عزل PR والإنتاج، تشغيلات PR لا تنشر (`deploy skipped`)، تشغيل main ناجح | PR #136؛ run `50811330884` success؛ PR #131–#137 runs success؛ main `50802450704` success | دمج #136؛ التحقق من branch protection بصلاحية admin |
 | Issue #51 | مفتوحة | **OPEN / NOT CLOSED** — لم يُعلق عليها ولم تُغلق؛ DNSSEC لا يزال غير مفعّل | GitHub API: state=open، comments=1، updated_at=2026-11-16T19:17:47Z | إبقاءها مفتوحة حتى أدلة DNSSEC الكاملة |
 | Production Supabase migration drift | تقرير سابق بانحراف | **NOT VERIFIED** — لم تُنفذ استعلامات إنتاجية جديدة غير القراءة العامة المسموحة؛ لا إصلاح | تقرير الانحراف السابق + `401/42501` على `deal_reports` | فحص إنتاجي قراءة فقط ثم هجرة تصحيحية منفصلة بعد staging وموافقة |
 
@@ -191,7 +195,8 @@
 | writes_performed | false |
 | read_only | true |
 
-- التشغيل السابق سجّل 510 مصادر ناجحة و55 فشلاً؛ الأرقام أعلاه هي الأحدث بعد إعادة التشغيل، والفرق طبيعي في فحص شبكي حي.
+- التشغيل السابق سجّل 510 مصادر ناجحة و55 فشلاً؛ الأرقام أعلاه هي الأحدث بعد إعادة التشغيل، والفرق طبيعي في فحص شبكي حي. وصف PR #132 حُدّث إلى 56 فشلاً مع توضيح أن 55 كانت نتيجة التشغيل السابق.
+- **فرق 368 مقابل 354:** شغّل الطابور على 368 سجلاً من القراءة العامة، بينما ذكرت مراجعة مستقلة أن نتيجة البحث في الموقع تعرض 354 عرضاً. أُعيدت القراءة العامة في 2026-12-21 فعادت 368 سجلاً، و`validateDeals` قبلت جميعها (0 مرفوض، 1303 حقول مُطبَّعة، `invalidCollection=false`)، لذا لا يفسر رفض التحقق في العميل هذا الفرق. السبب الدقيق لرقم 354 غير مُعاد إنتاجه وقد يعتمد على حالة البحث أو الفلتر أو التوقيت؛ لا يُفترض تطابق العددين، ويبقى عدد الطابور 368.
 - الأداة لا تغيّر حالة أي عرض، ولا تكتب إلى Supabase، وتصنّف فشل المصدر كإشارة مراجعة فقط.
 - PR-B أضاف `deadline_conflicts` إلى المخرجات وسجل `docs/operational-review-queue.md`.
 - PR-B أضاف `.github/workflows/review-queue.yml`: تشغيل أسبوعي يوم الاثنين + dispatch يدوي، صلاحية `contents: read` فقط، وملخص في Actions step summary دون commit أو artifact أو كتابة.
@@ -259,6 +264,9 @@
 | `50810244619` | PR #134 | `bd02b14` | success | verify, validate-migrations, build success؛ deploy skipped |
 | `50810824742` | PR #135 | `c585a5c` | success | PR path؛ deploy skipped |
 | `50811330884` | PR #136 | `911a163` | success | verify, validate-migrations, build success؛ deploy skipped |
+| `50812657652` | PR #137 | `4ae9524` | success | validate-migrations, verify, build success؛ deploy skipped |
+| `50820593977` | PR #131 updated head | `9582214` | success | validate-migrations, verify, build success؛ deploy skipped |
+| `50820766680` | PR #134 updated head | `f58dc23` | success | validate-migrations, verify, build success؛ deploy skipped |
 
 - تشغيل PR #134 القديم `50810012124` على `d2084e0` أُلغي تلقائياً عند تحديث الفرع (سياسة `cancel-in-progress` للـ PRs)، ثم نجح التشغيل الجديد `50810244619` على `bd02b14`.
 - روابط التشغيلات متاحة في `docs/ci-release-verification.md` ضمن PR #136، ويمكن الوصول إليها بصيغة:
@@ -276,10 +284,10 @@
 ### الاختبارات المحلية المنفذة
 
 - الأساس على `73f39a5`: `npm ci` (0 ثغرات)، `npm run typecheck`، `npm run lint`، `npm run test:migrations` (10 migrations PASS)، `npm run test:build-env` (7 PASS)، `npm test` (exit 0)، وبناء fixtures مع `verify-dist` و`test:bundle` و`git diff --check` — كلها PASS.
-- PR-A: `node --test tests/anthropic-offer-closure.test.mjs` — 3/3 PASS.
+- PR-A: `tests/anthropic-offer-closure.test.mjs` — 4/4 PASS ضمن `npm test` كامل (711/711 PASS).
 - PR-B: `node --test tests/review-queue.test.mjs` — 12/12 PASS (قبل إضافة تحديث التوثيق فقط؛ CI الأخير success).
 - PR-C: `node --test tests/reports-triage.test.mjs tests/report-a11y.test.mjs` — 9/9 PASS؛ `node --check scripts/reports-triage.mjs` PASS؛ `npm run typecheck` PASS.
-- PR-D: `npm run typecheck` PASS؛ `npm run lint` PASS؛ `tests/review-freshness.test.mjs` — 6/6 PASS.
+- PR-D: `npm run typecheck` PASS؛ `npm run lint` PASS؛ `tests/review-freshness.test.mjs` — 8/8 PASS؛ فحص بصري محلي على بناء production-fixture عند 320px بالعربية RTL والإنجليزية LTR: لا تجاوز أفقي في الجذر (`scrollWidth=clientWidth`)، والشارتان ظاهرتان ومقروءتان (لقطات محلية في `out/pr-134-320-rtl.png` و`out/pr-134-320-ltr.png`).
 - PR-E: `npm run typecheck` PASS؛ `npm run lint` PASS؛ `tests/privacy-data-flow.test.mjs` + `tests/privacy-policy.test.mjs` + `tests/offer-presentation.test.mjs` — 16/16 PASS.
 - PR-F: `tests/ci-workflow.test.mjs` — 5/5 PASS؛ `git diff --check` PASS. لم يتوفر `PyYAML` لتحليل YAML محلياً، لكن GitHub Actions نفّذ الـ workflow بنجاح.
 
@@ -293,13 +301,13 @@
 
 | PR | Scope | Branch | Head commit | State | Link |
 | --- | --- | --- | --- | --- | --- |
-| #131 | PR-A: Anthropic claim correction | `agent/anthropic-offer-closure` | `ac5dcb8` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/131 |
+| #131 | PR-A: Anthropic claim correction | `agent/anthropic-offer-closure` | `9582214` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/131 |
 | #132 | PR-B: Review queue hardening + scheduled report | `agent/review-queue-hardening` | `eadefd8` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/132 |
 | #133 | PR-C: User reports operational workflow | `agent/user-reports-workflow` | `a8eecb2` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/133 |
-| #134 | PR-D: Deal freshness indicators | `agent/deal-freshness-indicators` | `bd02b14` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/134 |
+| #134 | PR-D: Deal freshness indicators | `agent/deal-freshness-indicators` | `f58dc23` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/134 |
 | #135 | PR-E: Privacy/Data Flow + CSP tightening | `agent/privacy-data-flow` | `c585a5c` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/135 |
 | #136 | PR-F: CI/CD corrections + release evidence | `agent/ci-release-hardening` | `911a163` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/136 |
-| #137 | Final closure report (this file) | `agent/final-closure-report` | — | Open | https://github.com/amiraq1/amnabd-deals-web/pull/137 |
+| #137 | Final closure report (this file) | `agent/final-closure-report` | report v1 `4ae9524` + review revision | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/137 |
 
 - جميع الفروع أعلاه تحتوي `main` عند `73f39a5` كسلف بعد تصحيح مرجع `origin/main` المحلي القديم؛ لا فرع يعيد تقديم تغييرات قديمة.
 - **PR #130** (`agent/cloudflare-web-analytics`) مدمج مسبقاً في `73f39a5` وليس من إنشاء هذا البرنامج.
@@ -311,14 +319,15 @@
 
 | Risk | Likelihood / Impact | Current evidence | Mitigation / owner action |
 | --- | --- | --- | --- |
-| ادعاء Anthropic المتعارض ما زال منشوراً في الإنتاج | مؤكد حالياً / أثر مرتفع على الثقة والمصداقية | السجلات الإنتاجية ما زالت بالحالة القديمة؛ التصحيح في PR #131 فقط | تطبيق SQL بموافقة المالك، دمج #131، نشر، تحقق من الصفحتين |
+| ادعاء Anthropic المتعارض ما زال منشوراً في الإنتاج | مؤكد حالياً / أثر مرتفع على الثقة والمصداقية | السجلات الإنتاجية ما زالت بالحالة القديمة؛ التصحيح المحدث في PR #131 فقط | تطبيق SQL المحدث بموافقة المالك (يتضمن حارس سجلين ورفضاً آمناً)، دمج #131، نشر، تحقق من الصفحتين |
 | بيانات بلاغات المستخدمين بلا مدة احتفاظ أو حذف | مرتفع / أثر خصوصية وامتثال | لا مدة في الكود أو السياسة؛ لا آلية حذف | اعتماد مدة (مقترح 90 يوماً) وتنفيذ حذف/أرشفة منفصل |
 | عدم إثبات مخطط/RLS/trigger الإنتاجي لـ `deal_reports` | متوسط–مرتفع / أثر سلامة وأمان | anon SELECT 401/42501؛ تقرير انحراف سابق | استعلامات قراءة فقط من المالك؛ هجرة تصحيحية منفصلة بعد staging |
 | مراجعات عروض قديمة/مفقودة وفشل مصادر | مرتفع / أثر محتوى قديم | 298 stale، 56 فشل مصدر، 9 نافذة تاريخ، 5 تعارض موعد | تعيين مراجع؛ متابعة أسبوعية؛ لا تغيير تلقائي |
 | DNSSEC غير مفعّل | متوسط / أثر انتحال DNS | DS/DNSKEY فارغان؛ CAA وTLS موجودان | تفعيل Cloudflare + DS لدى المسجل + DNSViz + rollback |
 | عدم التحقق من ظهور بيانات Cloudflare Analytics | مؤكد كفجوة تحقق / أثر قياس منخفض–متوسط | beacon يعمل ويرسل 204، لكن اللوحة بلا صلاحية | فحص لوحة المالك؛ لا ادعاء بيانات قبل ذلك |
 | حماية الفرع `main` غير متحققة | متوسط / أثر نشر غير مقصود | API العام أعاد 401 | المالك يفعّل required checks ويمنع الدفع المباشر وforce-push |
-| إشارات الحداثة لم تُعاين بصرياً ولم تُنشر | منخفض–متوسط / أثر UX | اختبارات وtypecheck/lint وCI ناجحة؛ لا لقطة متصفح | معاينة 320px وRTL/LTR بعد دمج #134 |
+| إشارات الحداثة لم تُنشر بعد | منخفض–متوسط / أثر UX | اختبارات 8/8 وtypecheck/lint وCI ناجحة؛ فحص بصري محلي 320px RTL/LTR على fixture نجح؛ الإنتاج على `73f39a5` | دمج #134 ونشر ثم معاينة الإنتاج |
+| فرق غير مُفسر بين 368 سجلاً و354 عرضاً | منخفض / أثر تقارير | REST العام و`validateDeals` يعيدان 368 (0 مرفوض)؛ رقم 354 لم يُعد إنتاجه | توثيق الفرق؛ طلب حالة البحث/الفلتر من المالك إن لزم |
 | سياسة الخصوصية/CSP الجديدة لم تُنشر بعد | منخفض حالياً / أثر خصوصية | PR #135 مفتوح ومختبر؛ الإنتاج على `73f39a5` | دمج #135 ونشر ثم التحقق من CSP الفعلي |
 | عدم وجود مراجعة قانونية | متوسط / أثر امتثال | التقرير هندسي فقط | مراجعة قانونية مختصة لسياسة الخصوصية والاحتفاظ |
 | عدم تطابق محتمل بين migrations والإنتاج | متوسط / أثر بيانات | تقرير الانحراف السابق | فحص إنتاجي ثم إصلاح مخطط منفصل بموافقة |
@@ -330,7 +339,7 @@
 الأعمال التالية تحتاج موافقة المالك أو صلاحية خارجية، ولم ينفذها الوكيل:
 
 1. **Anthropic / PR #131:**
-   - مراجعة `supabase/updates/2026-12-21-correct-anthropic-starter-credit.sql`.
+   - مراجعة `supabase/updates/2026-12-21-correct-anthropic-starter-credit.sql` المحدث (يسجل `unknown_fields`، ويمثل البلدان كغير معلومة، ويعمل داخل معاملة ترفض إلا تحديث سجلين بالضبط).
    - تطبيقه على قاعدة الإنتاج عبر مسار معتمد (نسخ احتياطي/مراجعة قبل التنفيذ).
    - دمج PR #131 ثم نشر الإصدار.
    - التحقق من `/deal/anthropic-api-starter-credit` و`claude-api-free-trial-credits-new-users` أن الادعاء القديم اختفى.
@@ -344,7 +353,7 @@
    - التحقق من وصول بلاغ حقيقي إلى الجدول عبر طريقة آمنة؛ لا INSERT اختباري من الوكيل.
    - دمج PR #133.
 4. **PR #134:**
-   - دمج الشارات ثم معاينتها بصرياً على 320px وRTL/LTR قبل/بعد النشر.
+   - دمج الشارات (الفحص البصري المحلي 320px RTL/LTR على fixture نجح)، ثم معاينتها على الإنتاج بعد النشر.
 5. **PR #135:**
    - دمج تشديد CSP وإفصاح عامل الخدمة وخريطة البيانات.
    - مراجعة قانونية لسياسة الخصوصية والاحتفاظ.
