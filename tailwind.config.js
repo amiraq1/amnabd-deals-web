@@ -14,9 +14,9 @@ export default {
         // Matcha light theme (ScreenBench matcha tokens, 2026-12-10).
         ink: {
           DEFAULT: '#13231d', // Matcha ink on #f4f6f4
-          secondary: '#43554c',
-          muted: '#5c6f66', // Matcha muted, AA 4.93:1 on bg
-          faint: '#a9b7af', // Placeholders / decorative marks (was undefined)
+          secondary: '#24382f',
+          muted: '#43554c',
+          faint: '#687a72', // Placeholders / decorative marks
         },
         identity: {
           // Category identity chips keep their dark surfaces + light ink;
@@ -65,11 +65,11 @@ export default {
         stone: {
           50: '#f4f6f4',
           100: '#13231d',
-          200: '#24382f',
-          300: '#43554c',
-          400: '#5c6f66', // AA muted text 4.93:1 on #f4f6f4
-          500: '#8a9a92',
-          600: '#a9b7af',
+          200: '#1e3527',
+          300: '#24382f',
+          400: '#43554c',
+          500: '#5c6f66',
+          600: '#687a72',
           700: '#c3cec7',
           800: '#dde5df',
           900: '#e9efe9',
@@ -141,6 +141,7 @@ export default {
           'sans-serif',
         ],
         heading: [
+          'Cairo',
           'IBM Plex Sans Arabic',
           'Readex Pro',
           'system-ui',

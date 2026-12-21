@@ -78,14 +78,14 @@ function DealCard({
 
   return (
     <article
-      className={`deal-spotlight group relative flex h-full min-w-0 flex-col rounded-card border border-line-card bg-surface-card p-5 shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:border-line-card-hover hover:shadow-card-hover motion-safe:hover:-translate-y-0.5 focus-within:border-brand [overflow-wrap:anywhere]`}
+      className={`deal-spotlight group relative flex h-full min-w-0 flex-col rounded-card border border-line-card bg-surface-card p-5 shadow-card hover:border-line-card-hover hover:shadow-card-hover focus-within:border-brand [overflow-wrap:anywhere]`}
     >
       {/* 1. Header: Monogram, Title, Category Badge, and Quick Favorite */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <DealIcon deal={deal} size="sm" />
           <div className="min-w-0 flex-1">
-            <h3 className="line-clamp-2 text-base font-bold leading-snug text-ink">
+            <h3 className="line-clamp-2 font-heading text-lg font-black leading-snug text-ink">
               <bdi>{displayName}</bdi>
             </h3>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -117,11 +117,11 @@ function DealCard({
 
       {/* 2. Core Benefit & Editorial Context (No heavy divider, clean whitespace) */}
       <div className="mb-4 mt-4">
-        <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
+        <p className="text-sm font-bold uppercase tracking-wider text-ink-secondary">
           {isAr ? 'القيمة الأساسية' : 'Core Benefit'}
         </p>
         <p
-          className={`mt-1 line-clamp-2 text-lg sm:text-xl font-bold leading-snug tabular-nums ${
+          className={`mt-1 line-clamp-2 font-heading text-2xl font-black leading-snug tabular-nums sm:text-[1.7rem] ${
             value === unknown ? 'text-ink-secondary' : 'text-ink'
           }`}
         >
@@ -129,13 +129,13 @@ function DealCard({
             <IsolatedText text={value} />
           </bdi>
         </p>
-        <p className="mt-1.5 line-clamp-2 text-xs sm:text-sm leading-relaxed text-ink-secondary">
+        <p className="mt-2 line-clamp-2 text-base font-semibold leading-8 text-ink-secondary sm:text-[1.05rem]">
           <bdi>
             <IsolatedText text={description || unknown} />
           </bdi>
         </p>
         {additional && (
-          <p className="mt-1 text-xs text-ink-muted tabular-nums">
+          <p className="mt-1.5 text-sm font-semibold text-ink-muted tabular-nums">
             <bdi>{additional}</bdi>
           </p>
         )}
@@ -147,7 +147,7 @@ function DealCard({
           <a
             href={href}
             onClick={handleOpen}
-            className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-control border border-line-card bg-surface-card-inner px-3 py-2 text-sm font-semibold text-stone-100 transition-[colors,transform] duration-150 active:scale-[0.98] after:absolute after:inset-0 after:rounded-card hover:border-emerald-500/50 hover:bg-surface-overlay hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-control border border-line-card bg-surface-card-inner px-3 py-2 text-sm font-bold text-stone-100 transition-[colors,transform] duration-150 active:scale-[0.98] after:absolute after:inset-0 after:rounded-card hover:border-emerald-500/50 hover:bg-surface-overlay hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <span>{isAr ? 'تفاصيل العرض' : 'View details'}</span>
             <span className="sr-only">: {displayName}</span>
