@@ -37,7 +37,8 @@ test('privacy policy copy documents verified app data flows in Arabic and Englis
     'Google Fonts',
     'الملاحظة الاختيارية',
     'تفضيل اللغة',
-    'لا تتضمن الشيفرة الحالية للموقع نصوص تحليلات أو أدوات تتبّع',
+    'يستخدم الموقع Cloudflare Web Analytics لقياس الزيارات ومشاهدات الصفحات بصورة مجمّعة وبدون ملفات تعريف ارتباط',
+    'لا يستخدم هذا القياس للتتبّع الشخصي أو إنشاء ملفات تعريف أو الإعلانات',
     'Privacy Policy',
     'the Supabase database',
     'Google Favicons',
@@ -45,7 +46,8 @@ test('privacy policy copy documents verified app data flows in Arabic and Englis
     'Cloudflare',
     'the current app does not load fonts from Google Fonts',
     'your language preference and saved-offer list',
-    'contains no analytics or tracking scripts',
+    'uses Cloudflare Web Analytics to measure visits and page views in aggregate without cookies',
+    'not used for personal tracking, profiling, or advertising',
   ]) {
     assert.ok(page.includes(phrase), `privacy policy is missing: ${phrase}`);
   }
