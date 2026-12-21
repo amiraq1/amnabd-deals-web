@@ -6,6 +6,7 @@
 - **Baseline `main` commit:** `73f39a5e05ad3c63f2456ec65957058edf6f970f` (merge of PR #130, `2026-12-21T12:38:42Z`)
 - **Report PR:** #137 (`agent/final-closure-report`)
 - **Revision (2026-12-21, after independent review):** PR #131 and PR #134 were updated to address the two merge-blocking review findings. PR #132's description now records 56 source failures from the latest run and notes that 55 came from the earlier run. This revision adds the latest CI runs and documents the 368-versus-354 offer-count difference.
+- **Revision (2026-12-21, final verification):** PR and CI state re-read from GitHub after the review fixes. Branch protection was checked both through public branch metadata and through the authenticated GitHub integration. PR #137 head and CI run updated. Verdict unchanged.
 - **Execution mode:** Read-only production/DNS checks, independent branches and PRs, local/CI tests. No production database writes, no SQL/DDL/migrations applied to production, no RLS/schema changes, no DNS/CAA/DS/Cloudflare/registrar changes, no merge or deployment, and `AGENTS.md` was not modified.
 - **Secret handling:** Only the public Supabase URL and publishable key already embedded in the production JavaScript bundle were used for read-only REST checks. No service-role key, private key, or secret was printed or committed.
 - **Limitation:** This is an engineering and operations closure report, not a legal compliance opinion.
@@ -33,7 +34,7 @@
 - 298 مراجعة قديمة أو مفقودة، و56 فشل جلب مصدر، و9 ملاحظات نافذة تاريخ، و5 تعارضات `ends_at` تحتاج مراجعة بشرية.
 - DNSSEC غير مفعّل: لا DS ولا DNSKEY. CAA موجود. لم تُجرَ أي تغييرات DNS.
 - الظهور الفعلي لبيانات Cloudflare Web Analytics في اللوحة يحتاج صلاحية المالك.
-- حماية الفرع `main` تحتاج صلاحية admin للتحقق منها (طلب API العام أعاد `401`).
+- حماية الفرع `main`: بيانات GitHub تعرض `protected: true`، والفحص عبر تكامل GitHub (2026-12-21) أظهر مراجعة واحدة مطلوبة (`required_approving_review_count=1`)، لكن **لا توجد required status checks** (`required_status_checks.checks=[]` و`contexts=[]`)، وforce-push والحذف محظوران، و`enforce_admins=false`، ولا توجد rulesets. المحاولات السابقة لقراءة التفاصيل عبر API العام أعادت `401`، والمحاولات السابقة عبر التكامل أُبلغ عنها بـ`403 Resource not accessible by integration`؛ القراءة الحالية للتكامل نجحت. `protected=true` وحده لا يثبت وجود required checks، والفحص الحالي يثبت غيابها.
 - المراجعة القانونية واعتماد مدة الاحتفاظ بالبلاغات من المالك.
 
 **فرق عدد العروض:** سجّل الطابور **368** سجلاً من القراءة العامة، بينما ذكرت مراجعة مستقلة أن نتيجة البحث في الموقع تعرض **354** عرضاً. القراءة العامة الحالية أعادت 368 سجلاً، و`validateDeals` قبلت 368 (0 مرفوض)؛ لذلك لا يفسر رفض التحقق الفرق، ويُوثق كما هو دون افتراض تطابق العددين (القسم F).
@@ -58,7 +59,8 @@
 | P1/P2 Privacy & data flow | CSP يسمح بمصدري صور خارجيين؛ سياسة لا تذكر عامل الخدمة صراحةً | **PARTIAL / FIXED IN PR-E** — CSP أصبح `img-src 'self' data:`؛ أضيف إفصاح عامل الخدمة؛ خريطة تدفق بيانات مع مراجع رسمية | PR #135؛ اختبارات 16/16؛ سياسة الخصوصية AR/EN | دمج #135؛ معالجة الاحتفاظ بالبلاغات؛ مراجعة قانونية |
 | P2 DNSSEC & CAA | CAA مضبوط سابقاً، DNSSEC/DS/DNSViz غير مثبتة | **PARTIAL / BLOCKED** — CAA موجود للـ apex وwww؛ DS وDNSKEY فارغان من 1.1.1.1 و8.8.8.8؛ لا AD؛ شهادة TLS صالحة؛ DNSSEC غير مفعّل | `dig` 2026-12-21؛ OpenSSL؛ DNSViz أعاد صفحة بها أخطاء ولم يُعتمد كإثبات نجاح | المالك يفعّل DNSSEC في Cloudflare ويضيف DS لدى المسجل ثم يتحقق |
 | P2 Cloudflare Analytics | beacon موجود بعد PR #130 | **PARTIAL / BLOCKED ON DASHBOARD** — beacon واحد في HTML الإنتاج، محمّل، وأرسل `POST /cdn-cgi/rum → 204`، بلا cookies؛ ظهور البيانات في اللوحة غير متحقق | فحص إنتاج + متصفح سابق 2026-12-21؛ HTML الإنتاج الحالي يحتوي beacon واحداً؛ PR #130 مدمج | المالك يتحقق من لوحة Cloudflare؛ لا ادعاء وصول بيانات بدون ذلك |
-| P2 CI/CD & release | بوابات موجودة لكن لا فحص whitespace في CI ولا اختبارات حارسة | **PARTIAL / FIXED IN PR-F** — whitespace ضمن `verify`، اختبارات تحرس عزل PR والإنتاج، تشغيلات PR لا تنشر (`deploy skipped`)، تشغيل main ناجح | PR #136؛ run `50811330884` success؛ PR #131–#137 runs success؛ main `50802450704` success | دمج #136؛ التحقق من branch protection بصلاحية admin |
+| P2 CI/CD & release | بوابات موجودة لكن لا فحص whitespace في CI ولا اختبارات حارسة | **PARTIAL / FIXED IN PR-F** — whitespace ضمن `verify`، اختبارات تحرس عزل PR والإنتاج، تشغيلات PR لا تنشر (`deploy skipped`)، تشغيل main ناجح | PR #136؛ run `50811330884` success؛ PR #131–#137 runs success؛ main `50802450704` success | دمج #136؛ إضافة required status checks (انظر صف حماية `main`) |
+| P2 Main branch protection | غير متحققة؛ طلبات سابقة أعادت `401`/`403` | **VERIFIED (settings read) — GAP REMAINS** — `protected=true`؛ مراجعة واحدة إلزامية؛ required status checks فارغة؛ force-push والحذف محظوران؛ `enforce_admins=false`؛ لا rulesets | GitHub API عبر التكامل 2026-12-21؛ run/write tests لا تُظهر قواعد required checks | المالك يضيف `verify` و`validate-migrations` و`build` كـ required checks |
 | Issue #51 | مفتوحة | **OPEN / NOT CLOSED** — لم يُعلق عليها ولم تُغلق؛ DNSSEC لا يزال غير مفعّل | GitHub API: state=open، comments=1، updated_at=2026-11-16T19:17:47Z | إبقاءها مفتوحة حتى أدلة DNSSEC الكاملة |
 | Production Supabase migration drift | تقرير سابق بانحراف | **NOT VERIFIED** — لم تُنفذ استعلامات إنتاجية جديدة غير القراءة العامة المسموحة؛ لا إصلاح | تقرير الانحراف السابق + `401/42501` على `deal_reports` | فحص إنتاجي قراءة فقط ثم هجرة تصحيحية منفصلة بعد staging وموافقة |
 
@@ -103,7 +105,7 @@
 - لا يُثبت هذا التقرير الامتثال القانوني الكامل (GDPR أو غيره)؛ يلزم مراجعة قانونية مختصة.
 - مدة الاحتفاظ ببيانات البلاغات غير معتمدة، وممارسة الإنتاج الفعلية غير معلومة.
 - صلاحية الإنتاج الكاملة لـ Supabase (schema/RLS/trigger) غير متحققة؛ تم إثبات رفض SELECT العام فقط.
-- branch protection غير متحقق منها بصلاحية admin.
+- حماية الفرع `main`: الإعدادات قابلة للقراءة الآن عبر التكامل، لكن required status checks غير مفعّلة؛ فحص التفاصيل عبر API العام غير المصادق أعاد `401`.
 
 ---
 
@@ -267,6 +269,8 @@
 | `50812657652` | PR #137 | `4ae9524` | success | validate-migrations, verify, build success؛ deploy skipped |
 | `50820593977` | PR #131 updated head | `9582214` | success | validate-migrations, verify, build success؛ deploy skipped |
 | `50820766680` | PR #134 updated head | `f58dc23` | success | validate-migrations, verify, build success؛ deploy skipped |
+| `50822754524` | PR #137 review revision | `de3c8ca` | success | validate-migrations, verify, build success؛ deploy skipped |
+| `50839945991` | PR #137 final revision | `1ff186e` | success | validate-migrations, verify, build success؛ deploy skipped (4 jobs: 3 success, deploy skipped) |
 
 - تشغيل PR #134 القديم `50810012124` على `d2084e0` أُلغي تلقائياً عند تحديث الفرع (سياسة `cancel-in-progress` للـ PRs)، ثم نجح التشغيل الجديد `50810244619` على `bd02b14`.
 - روابط التشغيلات متاحة في `docs/ci-release-verification.md` ضمن PR #136، ويمكن الوصول إليها بصيغة:
@@ -291,9 +295,16 @@
 - PR-E: `npm run typecheck` PASS؛ `npm run lint` PASS؛ `tests/privacy-data-flow.test.mjs` + `tests/privacy-policy.test.mjs` + `tests/offer-presentation.test.mjs` — 16/16 PASS.
 - PR-F: `tests/ci-workflow.test.mjs` — 5/5 PASS؛ `git diff --check` PASS. لم يتوفر `PyYAML` لتحليل YAML محلياً، لكن GitHub Actions نفّذ الـ workflow بنجاح.
 
-### فجوة متبقية
+### حالة حماية الفرع `main`
 
-- حماية الفرع `main` (required checks، منع الدفع المباشر، منع force-push) لم يمكن التحقق منها: `GET /repos/amiraq1/amnabd-deals-web/branches/main/protection` أعاد `401 Requires authentication`. الحالة `BLOCKED — ADMIN ACCESS REQUIRED`.
+- GitHub branch metadata reports `main.protected = true` (HTTP 200). Earlier attempts to read the detailed protection endpoint were blocked: the unauthenticated public API returned `401 Requires authentication`, and earlier integration attempts reported `403 Resource not accessible by integration`.
+- On 2026-12-21 the authenticated GitHub integration read `GET /repos/amiraq1/amnabd-deals-web/branches/main/protection` successfully (HTTP 200). The response shows:
+  - `required_pull_request_reviews.required_approving_review_count = 1` (review required; `enforce_admins.enabled = false`).
+  - `required_status_checks.checks = []` and `contexts = []` — **no status checks are required** (VERIFIED).
+  - `allow_force_pushes.enabled = false`, `allow_deletions.enabled = false`, `block_creations.enabled = false`, `required_linear_history.enabled = false`.
+  - `GET /repos/amiraq1/amnabd-deals-web/rules/main` returned `rules: []` (no active repository rulesets).
+- `protected = true` alone does not prove any specific rule. The current readable settings show a review requirement and push restrictions, but **required status checks are absent**; enabling `verify`, `validate-migrations`, and `build` requires owner action.
+- **Classification:** `VERIFIED` for the listed settings and `PARTIAL / OWNER ACTION REQUIRED` for the required-checks gap. This is not a `BLOCKED` check: the endpoint is readable with the integration.
 
 ---
 
@@ -307,12 +318,14 @@
 | #134 | PR-D: Deal freshness indicators | `agent/deal-freshness-indicators` | `f58dc23` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/134 |
 | #135 | PR-E: Privacy/Data Flow + CSP tightening | `agent/privacy-data-flow` | `c585a5c` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/135 |
 | #136 | PR-F: CI/CD corrections + release evidence | `agent/ci-release-hardening` | `911a163` | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/136 |
-| #137 | Final closure report (this file) | `agent/final-closure-report` | report v1 `4ae9524` + review revision | Open — checks success | https://github.com/amiraq1/amnabd-deals-web/pull/137 |
+| #137 | Final closure report (this file) | `agent/final-closure-report` | `1ff186e` (before this revision) | Open — checks success, `mergeable=true`, `mergeable_state=blocked` | https://github.com/amiraq1/amnabd-deals-web/pull/137 |
 
 - جميع الفروع أعلاه تحتوي `main` عند `73f39a5` كسلف بعد تصحيح مرجع `origin/main` المحلي القديم؛ لا فرع يعيد تقديم تغييرات قديمة.
 - **PR #130** (`agent/cloudflare-web-analytics`) مدمج مسبقاً في `73f39a5` وليس من إنشاء هذا البرنامج.
-- GitHub API (2026-12-21): جميع الـ PRs المفتوحة تعرض `mergeable=true` و`mergeable_state=blocked`. عدم وجود تعارضات دمج لا يعني استيفاء شروط الدمج والمراجعة، والدمج يبقى قرار المالك.
-- لم يدمج الوكيل أي PR ولم ينشر أي إصدار.
+- GitHub API (2026-12-21، عبر تكامل GitHub): جميع الـ PRs #131–#137 مفتوحة وغير مدموجة (`state=open`, `merged=false`)، وتعرض `mergeable=true` و`mergeable_state=blocked`. عدم وجود تعارضات دمج لا يعني استيفاء شروط الدمج والمراجعة، والدمج يبقى قرار المالك.
+- لا توجد مراجعات بشرية ولا تعليقات مانعة على #131–#137. التعليق الوحيد على كل PR هو رسالة آلية من `devloai[bot]` بأن مراجع الكود متوقف لانتهاء رصيد المؤسسة؛ لا تُعد موافقة ولا ملاحظة مانعة.
+- آخر CI run لكل رأس: #131 `50820593977`، #132 `50811700456`، #133 `50810353172`، #134 `50820766680`، #135 `50810824742`، #136 `50811330884`، #137 `50839945991` — كلها success مع `deploy skipped`.
+- لم يدمج الوكيل أي PR ولم ينشر أي إصدار. `main` بقي على `73f39a5e05ad3c63f2456ec65957058edf6f970f`.
 
 ---
 
@@ -326,7 +339,7 @@
 | مراجعات عروض قديمة/مفقودة وفشل مصادر | مرتفع / أثر محتوى قديم | 298 stale، 56 فشل مصدر، 9 نافذة تاريخ، 5 تعارض موعد | تعيين مراجع؛ متابعة أسبوعية؛ لا تغيير تلقائي |
 | DNSSEC غير مفعّل | متوسط / أثر انتحال DNS | DS/DNSKEY فارغان؛ CAA وTLS موجودان | تفعيل Cloudflare + DS لدى المسجل + DNSViz + rollback |
 | عدم التحقق من ظهور بيانات Cloudflare Analytics | مؤكد كفجوة تحقق / أثر قياس منخفض–متوسط | beacon يعمل ويرسل 204، لكن اللوحة بلا صلاحية | فحص لوحة المالك؛ لا ادعاء بيانات قبل ذلك |
-| حماية الفرع `main` غير متحققة | متوسط / أثر نشر غير مقصود | API العام أعاد 401 | المالك يفعّل required checks ويمنع الدفع المباشر وforce-push |
+| حماية الفرع `main` ناقصة | متوسط / أثر نشر غير مقصود | `protected=true`؛ مراجعة واحدة مطلوبة؛ force-push والحذف محظوران؛ لكن required status checks فارغة ولا rulesets | المالك يضيف `verify` و`validate-migrations` و`build` كـ required checks |
 | إشارات الحداثة لم تُنشر بعد | منخفض–متوسط / أثر UX | اختبارات 8/8 وtypecheck/lint وCI ناجحة؛ فحص بصري محلي 320px RTL/LTR على fixture نجح؛ الإنتاج على `73f39a5` | دمج #134 ونشر ثم معاينة الإنتاج |
 | فرق غير مُفسر بين 368 سجلاً و354 عرضاً | منخفض / أثر تقارير | REST العام و`validateDeals` يعيدان 368 (0 مرفوض)؛ رقم 354 لم يُعد إنتاجه | توثيق الفرق؛ طلب حالة البحث/الفلتر من المالك إن لزم |
 | سياسة الخصوصية/CSP الجديدة لم تُنشر بعد | منخفض حالياً / أثر خصوصية | PR #135 مفتوح ومختبر؛ الإنتاج على `73f39a5` | دمج #135 ونشر ثم التحقق من CSP الفعلي |
@@ -364,7 +377,7 @@
 7. **Cloudflare Analytics:**
    - الدخول إلى لوحة Cloudflare Web Analytics وتأكيد ظهور الزيارات/الأحداث؛ لا يمكن للوكيل التحقق من ذلك.
 8. **CI/CD:**
-   - التحقق من branch protection على `main` واشتراط `verify` و`validate-migrations` و`build`.
+   - إضافة `verify` و`validate-migrations` و`build` كـ required status checks على `main` (الفحص الحالي أظهر أن القائمة فارغة). تضاف الـ rulesets أو حماية الفرع بصلاحية المالك.
    - دمج PR #136 وتقرير الإغلاق PR #137 بعد المراجعة.
 9. **قرار الدمج والنشر:** جميع الـ PRs مفتوحة؛ الدمج والنشر وكتابة الإنتاج وتغييرات DNS/RLS/Schema تبقى قراراً صريحاً من المالك.
 
@@ -374,4 +387,4 @@
 
 `PARTIALLY CLOSED — VERIFIED ITEMS COMPLETE, BLOCKERS REMAIN`
 
-**المبرر:** الأعمال البرمجية والتشغيلية القابلة للتنفيذ بأمان أُنجزت واختُبرت ووثقت في PRs مستقلة، لكن بنوداً جوهرية لم تُغلق: تصحيح Anthropic لم يُطبق على الإنتاج، مخطط/RLS/trigger البلاغات ومدة الاحتفاظ غير مثبتين، 298 مراجعة و56 فشل مصدر و9 ملاحظات تاريخ و5 تعارضات مواعيد تحتاج مراجعة بشرية، DNSSEC غير مفعّل، لوحة Cloudflare وbranch protection غير متحقق منهما، والمراجعة القانونية مطلوبة. لذلك لا يجوز تصنيف المشروع `CLOSED`.
+**المبرر:** الأعمال البرمجية والتشغيلية القابلة للتنفيذ بأمان أُنجزت واختُبرت ووثقت في PRs مستقلة، لكن بنوداً جوهرية لم تُغلق: تصحيح Anthropic لم يُطبق على الإنتاج، مخطط/RLS/trigger البلاغات ومدة الاحتفاظ غير مثبتين، 298 مراجعة و56 فشل مصدر و9 ملاحظات تاريخ و5 تعارضات مواعيد تحتاج مراجعة بشرية، DNSSEC غير مفعّل، لوحة Cloudflare غير متحققة، وrequired status checks على `main` غير مفعّلة، والمراجعة القانونية مطلوبة. لذلك لا يجوز تصنيف المشروع `CLOSED`.
