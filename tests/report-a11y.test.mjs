@@ -45,6 +45,12 @@ test('REC-17: a failed submission is announced immediately', () => {
   assert.match(source, /<p role="alert"/);
 });
 
+test('duplicate cooldown does not claim a second report was stored', () => {
+  assert.match(source, /سبق أن أرسلت بلاغًا عن هذا العرض خلال آخر 24 ساعة/);
+  assert.match(source, /no duplicate report was sent/);
+  assert.match(source, /setAlreadyReported\(Boolean\(result\.alreadyReported\)\)/);
+});
+
 test('REC-17: every button declares its type', () => {
   const buttons = [...source.matchAll(/<button\b[^>]*>/g)].map((match) => match[0]);
   assert.ok(buttons.length >= 4, `expected the form controls, found ${buttons.length}`);
