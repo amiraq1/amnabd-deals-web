@@ -48,6 +48,7 @@
     "src/lib/comparison.ts",
     "src/lib/smsSuppliers.ts",
     "src/lib/unknownFieldLabels.ts",
+    "src/lib/reviewFreshness.ts",
     "src/content/activationGuides.ts"
   ]
 }
