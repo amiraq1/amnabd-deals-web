@@ -26,7 +26,7 @@ const POLICY = {
       {
         title: 'التحليلات والتتبّع',
         paragraphs: [
-          'لا تتضمن الشيفرة الحالية للموقع نصوص تحليلات أو أدوات تتبّع. مع ذلك، قد يتلقى Cloudflare وGitHub Pages وSupabase بيانات اتصال تقنية عند تقديم طلباتك؛ وتخضع معالجة كل مزوّد لشروطه وسياسة الخصوصية الخاصة به.',
+          'يستخدم الموقع Cloudflare Web Analytics لقياس الزيارات ومشاهدات الصفحات بصورة مجمّعة وبدون ملفات تعريف ارتباط، ولا يستخدم هذا القياس للتتبّع الشخصي أو إنشاء ملفات تعريف أو الإعلانات. مع ذلك، قد يتلقى Cloudflare وGitHub Pages وSupabase بيانات اتصال تقنية عند تقديم طلباتك؛ وتخضع معالجة كل مزوّد لشروطه وسياسة الخصوصية الخاصة به.',
         ],
       },
       {
@@ -62,7 +62,7 @@ const POLICY = {
       {
         title: 'Analytics and tracking',
         paragraphs: [
-          'The current site code contains no analytics or tracking scripts. Cloudflare, GitHub Pages, and Supabase may still receive technical connection data when handling requests; each provider’s own terms and privacy policy govern its processing.',
+          'The site uses Cloudflare Web Analytics to measure visits and page views in aggregate without cookies; this measurement is not used for personal tracking, profiling, or advertising. Cloudflare, GitHub Pages, and Supabase may still receive technical connection data when handling requests; each provider’s own terms and privacy policy govern its processing.',
         ],
       },
       {
