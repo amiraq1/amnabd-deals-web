@@ -32,6 +32,18 @@ test('owner update corrects both Anthropic records against the official pricing 
     assert.equal(row.review.reviewed_on, '2026-12-21');
     assert.equal(row.pricing.offer_price, null);
     assert.deepEqual(row.benefits, []);
+    assert.deepEqual(row.eligibility.countries, { status: 'unknown', values: [] });
+    assert.deepEqual([...row.review.unknown_fields].sort(), [
+      'eligibility.applicant_type',
+      'eligibility.card_required',
+      'eligibility.countries',
+      'eligibility.new_account',
+      'eligibility.open_to_all',
+      'eligibility.phone_required',
+      'pricing.billing_cycle',
+      'registration.credit_validity',
+      'registration.deadline',
+    ]);
     assert.match(row.description_en, /no free tier or self-serve trial/i);
     assert.match(row.description_en, /new accounts do not include free credits/i);
     assert.match(row.description_en, /Iraq is listed among API-supported regions/i);
@@ -54,11 +66,28 @@ test('owner update corrects both Anthropic records against the official pricing 
 
 test('owner update only updates existing rows and performs no insert or delete', () => {
   assert.match(updateSql, /update\s+public\.deals\s+as\s+d/i);
-  assert.match(updateSql, /where\s+d\.slug\s*=\s*c\.slug\s*;/i);
+  assert.match(updateSql, /where\s+d\.slug\s*=\s*c\.slug\s+returning\s+d\.slug/i);
   assert.doesNotMatch(updateSql, /\binsert\s+into\b/i);
   assert.doesNotMatch(updateSql, /\bdelete\s+from\b/i);
   assert.doesNotMatch(updateSql, /\btruncate\b/i);
   assert.doesNotMatch(updateSql, /\balter\s+table\b/i);
+});
+
+test('owner update aborts unless it updates exactly the two existing rows', () => {
+  assert.equal(rows.length, 2);
+  assert.equal(bySlug.size, 2);
+  assert.deepEqual([...bySlug.keys()].sort(), [
+    'anthropic-api-starter-credit',
+    'claude-api-free-trial-credits-new-users',
+  ]);
+  assert.match(updateSql, /\bbegin\s*;/i);
+  assert.match(updateSql, /\bdo\s+\$guard\$/i);
+  assert.match(updateSql, /updated as\s*\([\s\S]*\breturning\s+d\.slug/i);
+  assert.match(updateSql, /updated_rows\s*<>\s*2/i);
+  assert.match(updateSql, /raise exception/i);
+  assert.match(updateSql, /\bcommit\s*;/i);
+  assert.ok(updateSql.indexOf('do $guard$') < updateSql.indexOf('update public.deals'));
+  assert.ok(updateSql.indexOf('raise exception') < updateSql.indexOf('end\n$guard$'));
 });
 
 test('reviewed SEO catalog no longer publishes the contradicted free-trial claim', () => {

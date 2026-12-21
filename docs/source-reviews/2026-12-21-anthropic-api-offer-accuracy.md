@@ -30,6 +30,25 @@ canonical `platform.claude.com` URL above with HTTP 200.
 | Phone verification is required to create a Claude account. | **DIRECTLY VERIFIED** | Claude phone verification help article. | Kept as account-creation context only; it is not a credit-claim guarantee. |
 | Amount and expiry of a free starter credit. | **UNKNOWN / CONTRADICTED** | No such free credit offer is published; the FAQ denies it for new accounts. | No amount, expiry, card claim, or claim workflow is published. |
 
+## Structured-field representation
+
+- `review.unknown_fields` on both corrections lists every structured field
+  recorded as `unknown`: `eligibility.applicant_type`,
+  `eligibility.card_required`, `eligibility.countries`,
+  `eligibility.new_account`, `eligibility.open_to_all`,
+  `eligibility.phone_required`, `pricing.billing_cycle`,
+  `registration.credit_validity`, and `registration.deadline`. This lets the
+  freshness UI show the "Some conditions unknown" badge instead of implying
+  complete data.
+- `eligibility.countries` is recorded as `status: "unknown"` with an empty
+  `values` list. The supported-regions source lists Iraq among many supported
+  countries; storing `values: ["Iraq"]` would wrongly imply that Iraq is the
+  only eligible country. The source claim and conditions text keep the verified
+  fact that Iraq is listed as an API-supported region.
+- The SQL runs in one transaction with a `DO` guard. If the update touches any
+  number other than exactly two rows, it raises an exception and the transaction
+  aborts.
+
 ## Live verification snapshot
 
 - `GET https://amnabd.com/deal/anthropic-api-starter-credit` returned HTTP 200

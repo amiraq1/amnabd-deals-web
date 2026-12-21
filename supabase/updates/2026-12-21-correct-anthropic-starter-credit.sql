@@ -7,6 +7,15 @@
 -- This file updates existing rows only. It performs no inserts or deletions.
 -- It is an operator update under supabase/updates/, not a migration, and it
 -- must be reviewed and applied by the project owner through an approved path.
+-- The update runs inside one transaction and aborts unless it updates exactly
+-- the two expected rows.
+
+begin;
+
+do $guard$
+declare
+  updated_rows integer;
+begin
 
 with corrections as (
   select *
@@ -26,10 +35,8 @@ with corrections as (
     "benefits": [],
     "eligibility": {
       "countries": {
-        "status": "specified",
-        "values": [
-          "Iraq"
-        ]
+        "status": "unknown",
+        "values": []
       },
       "conditions": {
         "ar": "لا يوجد عرض رصيد مجاني للحسابات الجديدة وفق وثائق Anthropic الرسمية. العراق مدرج ضمن مناطق API المدعومة، والحد الأدنى لشراء الأرصدة المدفوعة هو 5 دولارات. توثيق Claude يطلب التحقق الهاتفي عند إنشاء حساب Claude، لكن ذلك لا ينشئ عرض رصيد.",
@@ -112,7 +119,17 @@ with corrections as (
       "reviewed_on": "2026-12-21",
       "verified_on": null,
       "offer_status": "expired",
-      "unknown_fields": [],
+      "unknown_fields": [
+        "eligibility.applicant_type",
+        "eligibility.card_required",
+        "eligibility.countries",
+        "eligibility.new_account",
+        "eligibility.open_to_all",
+        "eligibility.phone_required",
+        "pricing.billing_cycle",
+        "registration.credit_validity",
+        "registration.deadline"
+      ],
       "verification_status": "unsupported",
       "verdict": "unsupported"
     },
@@ -132,10 +149,8 @@ with corrections as (
     "benefits": [],
     "eligibility": {
       "countries": {
-        "status": "specified",
-        "values": [
-          "Iraq"
-        ]
+        "status": "unknown",
+        "values": []
       },
       "conditions": {
         "ar": "لا يوجد عرض رصيد تجريبي مجاني للحسابات الجديدة وفق وثائق Anthropic الرسمية. العراق مدرج ضمن مناطق API المدعومة، والحد الأدنى لشراء الأرصدة المدفوعة هو 5 دولارات. توثيق Claude يطلب التحقق الهاتفي عند إنشاء حساب Claude، لكن ذلك لا ينشئ عرض رصيد.",
@@ -206,7 +221,17 @@ with corrections as (
       "reviewed_on": "2026-12-21",
       "verified_on": null,
       "offer_status": "expired",
-      "unknown_fields": [],
+      "unknown_fields": [
+        "eligibility.applicant_type",
+        "eligibility.card_required",
+        "eligibility.countries",
+        "eligibility.new_account",
+        "eligibility.open_to_all",
+        "eligibility.phone_required",
+        "pricing.billing_cycle",
+        "registration.credit_validity",
+        "registration.deadline"
+      ],
       "verification_status": "unsupported",
       "verdict": "unsupported"
     },
@@ -231,9 +256,10 @@ $corrections$::jsonb) as x(
     status text,
     ends_at timestamptz
   )
-)
-update public.deals as d
-set
+),
+  updated as (
+    update public.deals as d
+    set
   name_ar = c.name_ar,
   name_en = c.name_en,
   description_ar = c.description_ar,
@@ -248,5 +274,16 @@ set
   review = c.review,
   status = c.status,
   ends_at = c.ends_at
-from corrections as c
-where d.slug = c.slug;
+    from corrections as c
+    where d.slug = c.slug
+    returning d.slug
+  )
+  select count(*) into updated_rows from updated;
+
+  if updated_rows <> 2 then
+    raise exception 'Anthropic correction aborted: expected exactly 2 rows, updated %', updated_rows;
+  end if;
+end
+$guard$;
+
+commit;
