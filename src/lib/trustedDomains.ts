@@ -20,6 +20,7 @@ const TRUSTED_EXACT_HOSTS = new Set([
 
 const TRUSTED_DOMAINS = new Set([
   '100milionseek.top',
+  'ably.com',
   'aboutamazon.com',
   'activepieces.com',
   'agentmail.to',
@@ -36,6 +37,7 @@ const TRUSTED_DOMAINS = new Set([
   'alibabacloud.com',
   'amazon.com',
   'amd.com',
+  'amplitude.com',
   'anthropic.com',
   'antigravity.google',
   'antseed.com',
@@ -63,6 +65,7 @@ const TRUSTED_DOMAINS = new Set([
   'bria.ai',
   'brightdata.com',
   'broadnet.ai',
+  'browserbase.com',
   'browserless.io',
   'bynara.id',
   'callmissed.com',
@@ -181,6 +184,7 @@ const TRUSTED_DOMAINS = new Set([
   'lindy.ai',
   'linear.app',
   'linkup.so',
+  'liveblocks.io',
   'livekit.io',
   'llm7.io',
   'lmnr.ai',
@@ -243,6 +247,7 @@ const TRUSTED_DOMAINS = new Set([
   'pollinations.ai',
   'poly.ai',
   'posthog.com',
+  'prisma.io',
   'prized.dev',
   'qdrant.tech',
   'qoder.com',
@@ -313,6 +318,7 @@ const TRUSTED_DOMAINS = new Set([
   'vmodel.ai',
   'voicegain.ai',
   'warp.dev',
+  'weaviate.io',
   'windsurf.com',
   'wiro.ai',
   'wonderchat.io',
@@ -328,6 +334,7 @@ const TRUSTED_DOMAINS = new Set([
   'zenmux.ai',
   'zenrows.com',
   'zerops.io',
+  'zilliz.com',
 ]);
 
 /**
