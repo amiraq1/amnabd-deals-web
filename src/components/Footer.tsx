@@ -19,9 +19,6 @@ export default function Footer() {
           {/* العمود الأول: الهوية وإخلاء المسؤولية التحريري */}
           <div className="md:col-span-5 lg:col-span-6">
             <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-surface-raised text-xs font-bold text-stone-200">
-                {lang === 'ar' ? 'ن' : 'N'}
-              </span>
               <p className="font-heading text-base font-bold text-stone-100">
                 {lang === 'ar' ? 'نبض' : 'AMNABD Deals'}
               </p>
