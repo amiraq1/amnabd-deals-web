@@ -32,6 +32,15 @@ for (const value of [0, 1, 2, 3, 11]) {
     assert.doesNotMatch(benefitAmount(amount(value, 'videos'), 'ar'), /USD|مشاريع/);
   });
 }
+test('benefit quantities use Latin digits so 5 never reads as 0', () => {
+  // Cairo's Arabic-Indic five (٥) is a plain oval identical to Latin 0;
+  // live cards showed «٥ users» misread as «0 users».
+  assert.equal(benefitAmount(amount(5, 'users'), 'ar'), '5 users');
+  assert.equal(benefitAmount(amount(5, 'identities'), 'ar'), '5 identities');
+  assert.equal(benefitAmount(amount(5, 'tokens'), 'ar'), '5 رموز');
+  assert.equal(benefitAmount(amount(7000000, 'tokens'), 'ar'), '7,000,000 رمز');
+  assert.doesNotMatch(benefitAmount(amount(5, 'users'), 'ar'), /[٠-٩]/);
+});
 test('seven million tokens retain their unit', () => {
   assert.equal(benefitAmount(amount(7000000, 'tokens'), 'en'), '7,000,000 tokens');
   assert.match(benefitAmount(amount(7000000, 'tokens'), 'ar'), /رمز/);
