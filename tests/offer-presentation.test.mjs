@@ -158,11 +158,16 @@ test('CSP keeps external sources scoped and audited surfaces avoid remote assets
     "script-src 'self' https://static.cloudflareinsights.com",
     "style-src 'self'",
     "font-src 'self'",
-    "img-src 'self' data: https://cdn.simpleicons.org https://www.google.com/s2/",
+    "img-src 'self' data:;",
     "connect-src 'self' https://*.supabase.co https://cloudflareinsights.com",
     "worker-src 'self'",
   ]) assert.ok(policy.includes(directive), `CSP includes ${directive}`);
   assert.doesNotMatch(policy, /frame-ancestors|unsafe-inline|unsafe-eval/i);
+  assert.doesNotMatch(
+    policy,
+    /cdn\.simpleicons\.org|google\.com\/s2\//,
+    'CSP must not permit remote icon or favicon hosts',
+  );
   assert.doesNotMatch(policy, /fonts\.googleapis\.com|fonts\.gstatic\.com/i);
   assert.ok(
     read('index.html').includes(

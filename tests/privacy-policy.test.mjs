@@ -39,6 +39,8 @@ test('privacy policy copy documents verified app data flows in Arabic and Englis
     'تفضيل اللغة',
     'يستخدم الموقع Cloudflare Web Analytics لقياس الزيارات ومشاهدات الصفحات بصورة مجمّعة وبدون ملفات تعريف ارتباط',
     'لا يستخدم هذا القياس للتتبّع الشخصي أو إنشاء ملفات تعريف أو الإعلانات',
+    'يخزّن عامل الخدمة (Service Worker) نسخة من ملفات الموقع الثابتة',
+    'لا يخزّن استجابات Supabase ولا محتوى العروض الديناميكي ولا الملاحظات المرسلة',
     'Privacy Policy',
     'the Supabase database',
     'Google Favicons',
@@ -48,6 +50,8 @@ test('privacy policy copy documents verified app data flows in Arabic and Englis
     'your language preference and saved-offer list',
     'uses Cloudflare Web Analytics to measure visits and page views in aggregate without cookies',
     'not used for personal tracking, profiling, or advertising',
+    'The service worker caches static site files',
+    'It does not cache Supabase responses, dynamic offer content, or submitted notes',
   ]) {
     assert.ok(page.includes(phrase), `privacy policy is missing: ${phrase}`);
   }
