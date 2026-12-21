@@ -155,14 +155,21 @@ test('CSP keeps external sources scoped and audited surfaces avoid remote assets
     "base-uri 'self'",
     "object-src 'none'",
     "form-action 'self'",
-    "script-src 'self'",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "script-src 'self' https://static.cloudflareinsights.com",
+    "style-src 'self'",
+    "font-src 'self'",
     "img-src 'self' data: https://cdn.simpleicons.org https://www.google.com/s2/",
-    "connect-src 'self' https://*.supabase.co",
+    "connect-src 'self' https://*.supabase.co https://cloudflareinsights.com",
     "worker-src 'self'",
   ]) assert.ok(policy.includes(directive), `CSP includes ${directive}`);
   assert.doesNotMatch(policy, /frame-ancestors|unsafe-inline|unsafe-eval/i);
+  assert.doesNotMatch(policy, /fonts\.googleapis\.com|fonts\.gstatic\.com/i);
+  assert.ok(
+    read('index.html').includes(
+      `<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "1daed75ec24743258a24f8e1ce9356c7"}'></script><!-- End Cloudflare Web Analytics -->`,
+    ),
+    'index includes the exact Cloudflare Web Analytics beacon',
+  );
   assert.doesNotMatch(read('src/pages/DealDetailPage.tsx'), /<style>|style\.(?:setProperty|removeProperty)/);
   assert.doesNotMatch(read('src/components/ScrollToTop.tsx'), /style\s*=/);
   assert.doesNotMatch(read('index.html'), /<link\b[^>]*(?:fonts\.google|fonts\.gstatic)/i);

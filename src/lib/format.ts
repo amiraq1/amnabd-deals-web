@@ -88,7 +88,19 @@ function numberLabel(value: number, lang: Lang): string {
   return value.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US', { maximumFractionDigits: 20 });
 }
 
-function countLabel(value: number, unit: CountUnit, lang: Lang): string {
+// Benefit quantities/prices always use Latin digits: in the Cairo display
+// font the Arabic-Indic five (٥) is a plain oval that reads as Latin 0,
+// so «٥ users» was misread as «0 users» on live deal cards.
+function benefitNumberLabel(value: number): string {
+  return value.toLocaleString('en-US', { maximumFractionDigits: 20 });
+}
+
+function countLabel(
+  value: number,
+  unit: CountUnit,
+  lang: Lang,
+  latinDigits = false
+): string {
   if (lang === 'en') return `${numberLabel(value, lang)} ${unit.en[value === 1 ? 0 : 1]}`;
   const form = new Intl.PluralRules('ar').select(value);
   if (form === 'one') return unit.ar.one;
@@ -99,7 +111,8 @@ function countLabel(value: number, unit: CountUnit, lang: Lang): string {
       : form === 'many'
         ? unit.ar.many
         : unit.ar.other;
-  return `${numberLabel(value, lang)} ${noun}`;
+  const digits = latinDigits ? benefitNumberLabel(value) : numberLabel(value, lang);
+  return `${digits} ${noun}`;
 }
 
 export function benefitAmount(
@@ -114,7 +127,7 @@ export function benefitAmount(
     if (unit === 'features') return lang === 'ar' ? 'ميزات' : 'Features';
     return unknown(lang);
   }
-  const value = numberLabel(amount.value, lang);
+  const value = benefitNumberLabel(amount.value);
   const currency = amount.currency?.trim().toUpperCase() ?? '';
   const validCurrency = /^[A-Z]{3}$/.test(currency) ? currency : '';
   const currencyUnits = ['usd', 'eur', 'gbp', 'iqd', 'sar', 'aed', 'cad', 'aud', 'jpy', 'inr'];
@@ -134,7 +147,7 @@ export function benefitAmount(
   if (count) {
     // Conflicting currency/quantity metadata must not silently imply a price.
     if (currency) return unknown(lang);
-    return countLabel(amount.value, count, lang);
+    return countLabel(amount.value, count, lang, true);
   }
   if (!unit || unit === 'unknown')
     return `${value} — ${lang === 'ar' ? 'الوحدة غير معلومة' : 'unit unknown'}`;
