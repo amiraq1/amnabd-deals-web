@@ -1044,10 +1044,10 @@
         {
           "@type": "ListItem",
           "position": 119,
-          "name": "Claude API — Small Free Trial Credits for New Users (to Test the API)",
-          "alternateName": "Claude API — رصيد تجريبي مجاني صغير للمستخدمين الجدد (لاختبار API)",
+          "name": "Claude API — No Free Trial Credits for New Accounts (Paid Credits Only)",
+          "alternateName": "Claude API — لا توجد أرصدة تجريبية مجانية للحسابات الجديدة (أرصدة مدفوعة فقط)",
           "url": "https://amnabd.com/deal/claude-api-free-trial-credits-new-users",
-          "description": "Official Claude Platform docs say new users receive a small amount of free credits to test the API. The source does not publish a numeric amount, card requirement or expiry date; Iraq eligibility is not stated officially."
+          "description": "Anthropic's official API pricing FAQ says the Claude API has no free tier or self-serve trial, and new accounts do not include free credits. Paid credits start at a $5 USD minimum purchase. Iraq is listed as an API-supported region; that does not create a credit offer. Checked 2026-12-21."
         },
         {
           "@type": "ListItem",
