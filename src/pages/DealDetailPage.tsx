@@ -30,6 +30,7 @@ import DealIcon from '@/components/DealIcon';
 import ScrollToTop from '@/components/ScrollToTop';
 import FavoriteButton from '@/components/FavoriteButton';
 import ReportDealBox from '@/components/ReportDealBox';
+import ReviewFreshnessBadges from '@/components/ReviewFreshnessBadges';
 import { filterActivationGuide } from '@/lib/activationGuideSafety';
 import { unknownFieldLabel } from '@/lib/unknownFieldLabels';
 import { ActivationGuide } from '@/components/ActivationGuide';
@@ -317,6 +318,12 @@ export default function DealDetailPage({
               />
             </dl>
           </div>
+          <ReviewFreshnessBadges
+            review={deal.review}
+            unknownFields={deal.review.unknown_fields}
+            referenceNow={referenceNow}
+            lang={lang}
+          />
           {deal.headline_value && (
             <p className="mt-4 text-sm text-stone-300">
               <IsolatedText text={deal.headline_value} />
