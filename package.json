@@ -16,7 +16,8 @@
     "test:bundle": "node scripts/check-bundle-budget.mjs",
     "build:og": "node scripts/build-og-image.mjs",
     "test:reflow": "node tests/reflow-browser.cjs",
-    "review:queue": "node scripts/review-queue.mjs"
+    "review:queue": "node scripts/review-queue.mjs",
+    "reports:triage": "node scripts/reports-triage.mjs"
   },
   "dependencies": {
     "@supabase/postgrest-js": "2.109.0",

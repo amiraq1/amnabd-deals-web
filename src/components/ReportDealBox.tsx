@@ -32,6 +32,7 @@ export default function ReportDealBox({ dealSlug }: ReportDealBoxProps) {
   const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(() => hasRecentlyReported(dealSlug));
+  const [alreadyReported, setAlreadyReported] = useState(() => hasRecentlyReported(dealSlug));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   // B2: receives programmatic focus after a successful submission so keyboard
   // and screen-reader users know the form state changed.
@@ -55,9 +56,13 @@ export default function ReportDealBox({ dealSlug }: ReportDealBoxProps) {
       >
         <Check className="h-4 w-4 shrink-0 text-emerald-400" />
         <span>
-          {lang === 'ar'
-            ? 'شكرًا لك! تم تسجيل ملاحظتك حول هذا العرض وستتم مراجعته وتحديثه من رابط المصدر.'
-            : 'Thank you! Your note has been recorded and will be reviewed against official sources.'}
+          {alreadyReported
+            ? lang === 'ar'
+              ? 'سبق أن أرسلت بلاغًا عن هذا العرض خلال آخر 24 ساعة، لذلك لم يُرسل بلاغ مكرر.'
+              : 'You already reported this offer in the last 24 hours, so no duplicate report was sent.'
+            : lang === 'ar'
+              ? 'شكرًا لك! تم تسجيل ملاحظتك حول هذا العرض وستتم مراجعته وتحديثه من رابط المصدر.'
+              : 'Thank you! Your note has been recorded and will be reviewed against official sources.'}
         </span>
       </div>
     );
@@ -89,6 +94,8 @@ export default function ReportDealBox({ dealSlug }: ReportDealBoxProps) {
         );
         return;
       }
+      // A duplicate inside the 24h cooldown is not a new stored row.
+      setAlreadyReported(Boolean(result.alreadyReported));
       // C2: report stored — discard the saved draft.
       try {
         sessionStorage.removeItem(draftKey);
