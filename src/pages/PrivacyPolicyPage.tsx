@@ -20,6 +20,7 @@ const POLICY = {
         paragraphs: [
           'يحفظ التطبيق تفضيل اللغة وقائمة العروض المحفوظة محليًا في تخزين المتصفح. كما يحفظ محليًا وقت آخر بلاغ عن كل عرض لتطبيق مهلة منع التكرار. لا تُرسل هذه التفضيلات إلى Supabase لمزامنتها.',
           'إذا كتبت مسودة في نموذج البلاغ، تُحفظ مؤقتًا في تخزين الجلسة على جهازك كي لا تضيع عند إعادة تحميل الصفحة. تُحذف المسودة بعد نجاح الإرسال. لا تُرسل الملاحظة إلى Supabase إلا عند اختيار «إرسال البلاغ».',
+          'يخزّن عامل الخدمة (Service Worker) نسخة من ملفات الموقع الثابتة (مثل سكربتات الواجهة والخطوط وصفحة عدم الاتصال) في ذاكرة التخزين المؤقت للمتصفح ليتيح فتح الموقع دون اتصال. لا يخزّن استجابات Supabase ولا محتوى العروض الديناميكي ولا الملاحظات المرسلة.',
           'يمكنك حذف هذه البيانات من إعدادات المتصفح عبر مسح بيانات الموقع. لا تُستخدم ملفات تعريف ارتباط في الشيفرة الحالية للموقع.',
         ],
       },
@@ -56,6 +57,7 @@ const POLICY = {
         paragraphs: [
           'The app stores your language preference and saved-offer list locally in browser storage. It also stores the time of your last report for each offer locally to enforce a repeat-report cooldown. These preferences are not sent to Supabase for synchronization.',
           'If you type a draft in the report form, it is temporarily stored in session storage on your device so a page reload does not discard it. The draft is removed after a successful submission. The note is sent to Supabase only when you choose “Submit report.”',
+          'The service worker caches static site files (such as interface scripts, fonts, and the offline page) in the browser cache so the site can open offline. It does not cache Supabase responses, dynamic offer content, or submitted notes.',
           'You can remove this data through your browser settings by clearing this site’s data. The current site code does not use cookies.',
         ],
       },
