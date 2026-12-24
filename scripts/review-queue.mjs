@@ -19,7 +19,7 @@ const FETCH_TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 5;
 const SOURCE_CONCURRENCY = 4;
 const REPORTS_UNAVAILABLE_REASON =
-  'User reports are excluded: the live public schema has no deal_reports table, and this local tool has no safe non-public read path. The repository migration alone is not treated as live report data.';
+  'User reports are excluded from this public-key tool: live anon SELECT on public.deal_reports returned permission denied (SQLSTATE 42501), so there is no safe public read path. Use the owner-authorized report export workflow; repository migrations are not treated as live report data.';
 
 function parseCalendarDay(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -314,6 +314,41 @@ export function buildReviewQueue(deals, {
     reason: issue.reason,
     status: 'review needed',
   }));
+  const deadlineConflicts = [];
+  for (const deal of deals) {
+    if (!deal || typeof deal.slug !== 'string') continue;
+    const rawEndsAt = typeof deal.ends_at === 'string' ? deal.ends_at.trim() : '';
+    if (!rawEndsAt) continue;
+    const expiresAt = timestampInstant(rawEndsAt);
+    if (expiresAt === null) {
+      deadlineConflicts.push({
+        slug: deal.slug,
+        ends_at: rawEndsAt,
+        recorded_status: typeof deal.status === 'string' ? deal.status : null,
+        reason: 'invalid_ends_at',
+        status: 'review needed',
+      });
+      continue;
+    }
+    const recordedStatus = typeof deal.status === 'string' ? deal.status : null;
+    if (recordedStatus !== 'expired' && expiresAt <= reportDayMs) {
+      deadlineConflicts.push({
+        slug: deal.slug,
+        ends_at: rawEndsAt,
+        recorded_status: recordedStatus,
+        reason: 'ends_at_elapsed_but_status_not_expired',
+        status: 'review needed',
+      });
+    } else if (recordedStatus === 'expired' && expiresAt > reportDayMs) {
+      deadlineConflicts.push({
+        slug: deal.slug,
+        ends_at: rawEndsAt,
+        recorded_status: recordedStatus,
+        reason: 'expired_status_with_future_ends_at',
+        status: 'review needed',
+      });
+    }
+  }
   return {
     generated_at: new Date().toISOString(),
     as_of: reportDay,
@@ -326,6 +361,7 @@ export function buildReviewQueue(deals, {
     stale_reviews: staleReviews,
     source_fetch_failures: sourceFetchFailures,
     date_window_missing_ends_at: dateWindowMissingEndsAt,
+    deadline_conflicts: deadlineConflicts,
     user_reports: {
       included: false,
       reason: REPORTS_UNAVAILABLE_REASON,
